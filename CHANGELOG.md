@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.6.0
+
+- **Stops near a full quest log:** with only two places left in your quest log, SwiftQuest stops accepting new quests (and says so once), so there's room for the ones you pick yourself. It still hands quests in, which makes room again, and then carries on. Untick "Keep two places free in the quest log" in the options, or `/swiftquest room`.
+
 ## 0.5.0
 
 - **New: the reward helper.** When a quest offers a choice of rewards, SwiftQuest still never picks one, but it marks them on the reward window: **Upgrade?** on gear you can wear with a higher item level than what you have on there (or for an empty slot), and **Worth most** on the one that sells for the most (at a vendor, or at the auction house after its cut when JunkMate knows a price). One line in chat says the same with the numbers. Item level is a rough guide (stats matter too), hence the question mark.

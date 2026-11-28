@@ -74,7 +74,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 262)
+    window:SetSize(328, 290)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -136,7 +136,11 @@ local function CreateWindow()
         function() return "Leave group, dungeon and elite quests to me" end,
         function() return ns.db.skipGroup end,
         function() ns.db.skipGroup = not ns.db.skipGroup end)
-    CreateRow(window, -202, true,
+    CreateRow(window, -194, true,
+        function() return "Keep two places free in the quest log" end,
+        function() return ns.db.keepLogRoom end,
+        function() ns.db.keepLogRoom = not ns.db.keepLogRoom end)
+    CreateRow(window, -230, true,
         function() return "Mark the best rewards (never picks one)" end,
         function() return ns.db.rewardHelper end,
         function() ns.db.rewardHelper = not ns.db.rewardHelper end)

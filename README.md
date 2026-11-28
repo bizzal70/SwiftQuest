@@ -19,6 +19,10 @@ If your bags are too full for a quest's reward, SwiftQuest doesn't try to hand i
 - **Pay for a quest.** One that asks for money is left for you to confirm.
 - **Pick up low-level (grey), repeatable, or group, dungeon, raid and elite quests**, unless you turn those on. Repeatable quests usually take items each time, and group quests fill your log with ones you won't do solo, so they are left alone by default.
 
+## A full quest log
+
+With only two places left in your quest log, SwiftQuest stops accepting new quests (it says so once), so there's room for the ones you pick yourself. It still hands quests in, which makes room, and then carries on. Turn it off in the options or with `/swiftquest room`.
+
 ## Reward choices
 
 SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them: **Upgrade?** on gear you can wear with a higher item level than what you have on in that slot (or for an empty slot), and **Worth most** on the one that sells for the most, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.

@@ -18,6 +18,9 @@ local defaults = {
     skipGroup = true,
     -- Marking the rewards of a quest with a choice (Rewards.lua); it never picks.
     rewardHelper = true,
+    -- Stop accepting with only a couple of places left in the quest log,
+    -- so there's room for quests you pick yourself.
+    keepLogRoom = true,
 }
 
 -- Settings from the reading-aloud feature, which has been removed.
@@ -139,6 +142,47 @@ local function RoomForRewards(choices)
 end
 ns.RoomForRewards = RoomForRewards
 
+-- The quest log: places left, or nil if the game won't say. The game
+-- counts quests, not the zone headings between them.
+local KEEP_FREE = 2
+function ns.QuestLogFree()
+    local count
+    if C_QuestLog and C_QuestLog.GetNumQuestLogEntries then
+        local ok, _, quests = pcall(C_QuestLog.GetNumQuestLogEntries)
+        if ok and Usable(quests) and type(quests) == "number" then count = quests end
+    end
+    if not count and GetNumQuestLogEntries then
+        local ok, _, quests = pcall(GetNumQuestLogEntries)
+        if ok and Usable(quests) and type(quests) == "number" then count = quests end
+    end
+    if not count then return nil end
+    local most
+    if C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept then
+        local ok, value = pcall(C_QuestLog.GetMaxNumQuestsCanAccept)
+        if ok and Usable(value) and type(value) == "number" and value > 0 then most = value end
+    end
+    most = most or (type(MAX_QUESTS) == "number" and MAX_QUESTS) or 20
+    return math.max(0, most - count)
+end
+
+-- Whether to leave new quests alone because the log is nearly full; says
+-- so once, until there's room again.
+local fullSaid = false
+function ns.LogTooFull()
+    if not ns.db.keepLogRoom then return false end
+    local free = ns.QuestLogFree()
+    if not free or free > KEEP_FREE then
+        fullSaid = false
+        return false
+    end
+    if not fullSaid then
+        fullSaid = true
+        ns.Print(("Your quest log has %s left, so new quests are left to you: there's room for ones you pick. /swiftquest room to change this.")
+            :format(free == 0 and "no places" or (free == 1 and "one place" or (free .. " places"))))
+    end
+    return true
+end
+
 local function JunkMateLoaded()
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("JunkMate")
     return loaded and true or false
@@ -156,7 +200,7 @@ function handlers.GOSSIP_SHOW()
             end
         end
     end
-    if ns.db.accept then
+    if ns.db.accept and not ns.LogTooFull() then
         for _, quest in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
             local _, _, group = QuestKind(quest.questID)
             if Usable(quest.questID) and Wanted(quest.isTrivial, quest.repeatable, group) then
@@ -179,7 +223,7 @@ function handlers.QUEST_GREETING()
             end
         end
     end
-    if ns.db.accept then
+    if ns.db.accept and not ns.LogTooFull() then
         local count = GetNumAvailableQuests()
         for index = 1, (Usable(count) and count or 0) do
             local isTrivial, _, isRepeatable = GetAvailableQuestInfo(index)
@@ -209,6 +253,7 @@ function handlers.QUEST_DETAIL()
         if Usable(size) and type(size) == "number" and size > 1 then group = true end
     end
     if not Wanted(trivial, repeatable, group) then return end
+    if ns.LogTooFull() then return end
     AcceptQuest()
 end
 
@@ -259,7 +304,7 @@ local function Describe()
 end
 
 local TOGGLES = { accept = "accept", turnin = "turnIn", lowlevel = "skipTrivial", repeatable = "skipRepeatable",
-    group = "skipGroup", rewards = "rewardHelper" }
+    group = "skipGroup", rewards = "rewardHelper", room = "keepLogRoom" }
 
 -- Pauses or resumes SwiftQuest for this session (the key binding too).
 function ns.TogglePause()
@@ -299,6 +344,7 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.Print("/swiftquest lowlevel - leave low-level (grey) quests to you, on or off")
         ns.Print("/swiftquest repeatable - leave repeatable quests to you, on or off")
         ns.Print("/swiftquest group - leave group, dungeon, raid and elite quests to you, on or off")
+        ns.Print("/swiftquest room - stop accepting with two places left in the quest log, on or off")
         ns.Print("/swiftquest rewards - mark the likely upgrade and the reward worth most when you get a choice, on or off")
         ns.Print("/swiftquest pause - pause or resume for this session (also a key binding)")
         ns.Print("/swiftquest debug - version and settings, for a bug report")

@@ -21,6 +21,10 @@ Accepts quests and hands them in as soon as you talk to the quest giver. One add
 - Shift held skips everything. Every handler runs under `pcall`; on the first failure it prints one line and stops acting for the session, because it presses buttons on the player's behalf.
 - Not run in the real game when written (2026-10-13). Unverified: whether Forever lets an addon call the accept and complete functions without a click, and the field names in the gossip quest lists (`isComplete`, `isTrivial`, `repeatable`, `questID`).
 
+## Quest log room (0.6.0, 2026-11-28)
+
+- `ns.QuestLogFree()` = `C_QuestLog.GetMaxNumQuestsCanAccept()` (else MAX_QUESTS, else 20) minus the quest count (2nd return of `C_QuestLog.GetNumQuestLogEntries` or the old `GetNumQuestLogEntries`); nil when unknown. `ns.LogTooFull()` (db.keepLogRoom, default on) is true at 2 or fewer places and says so once until there's room; it gates accepting in GOSSIP_SHOW, QUEST_GREETING and QUEST_DETAIL, never hand-ins. `/swiftquest room`, Options row.
+
 ## Reward helper (0.5.0, 2026-11-28)
 
 - `Rewards.lua`: on QUEST_COMPLETE with 2+ choices (independent of pause/Shift: it only marks), `ns.WeighRewards()` reads `GetQuestItemLink/Info("choice", i)` and `C_Item.GetItemInfo` (level 4th, equipLoc 9th, sell 11th); value = max(sell, JunkMateDB.auction[realm-faction].prices[id] x 0.95) x count; upgrade = usable gear whose item level beats the lowest worn in its slots (`GetInventoryItemLink`; an empty slot counts). Tags on `QuestInfoRewardsFrame.RewardButtons[i]` (or QuestInfoRewardsFrameQuestInfoItemN / QuestInfoItemN), cleared on QUEST_FINISHED; waits for GET_ITEM_INFO_RECEIVED when an item isn't loaded. Never calls GetQuestReward. `db.rewardHelper`, `/swiftquest rewards`, Options row.
