@@ -21,6 +21,10 @@ Accepts quests and hands them in as soon as you talk to the quest giver. One add
 - Shift held skips everything. Every handler runs under `pcall`; on the first failure it prints one line and stops acting for the session, because it presses buttons on the player's behalf.
 - Not run in the real game when written (2026-10-13). Unverified: whether Forever lets an addon call the accept and complete functions without a click, and the field names in the gossip quest lists (`isComplete`, `isTrivial`, `repeatable`, `questID`).
 
+## Other languages (0.6.1, 2026-11-28)
+
+- `QuestKind` also calls a quest group when `tag.tagID` is in `GroupTagIDs()` (Enum.QuestTag Group/PvP/Raid/Dungeon/Heroic/Raid10/Raid25 when the client has them, else 1/41/62/81/85/88/89; original-game numbers, unverified on Forever) or `tag.isElite == true`. ADDED to the English `GROUP_WORDS` match, which stays, so English clients behave as before.
+
 ## Quest log room (0.6.0, 2026-11-28)
 
 - `ns.QuestLogFree()` = `C_QuestLog.GetMaxNumQuestsCanAccept()` (else MAX_QUESTS, else 20) minus the quest count (2nd return of `C_QuestLog.GetNumQuestLogEntries` or the old `GetNumQuestLogEntries`); nil when unknown. `ns.LogTooFull()` (db.keepLogRoom, default on) is true at 2 or fewer places and says so once until there's room; it gates accepting in GOSSIP_SHOW, QUEST_GREETING and QUEST_DETAIL, never hand-ins. `/swiftquest room`, Options row.

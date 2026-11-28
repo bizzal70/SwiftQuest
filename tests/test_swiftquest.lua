@@ -177,7 +177,10 @@ do
     C_QuestLog = {
         IsQuestTrivial = function(id) return QUEST_KIND[id] and QUEST_KIND[id].trivial or false end,
         IsRepeatableQuest = function(id) return QUEST_KIND[id] and QUEST_KIND[id].repeatable or false end,
-        GetQuestTagInfo = function(id) local k = QUEST_KIND[id]; if k and k.tag then return { tagName = k.tag } end end,
+        GetQuestTagInfo = function(id)
+            local k = QUEST_KIND[id]
+            if k and (k.tag or k.tagID or k.elite ~= nil) then return { tagName = k.tag, tagID = k.tagID, isElite = k.elite } end
+        end,
     }
     GetQuestID = function() return QUEST_ID end
     GROUP_SIZE = 0
@@ -190,6 +193,22 @@ do
     check(on("QUEST_DETAIL") == "", "so is a repeatable one")
     QUEST_KIND[77] = { tag = "Elite" }
     check(on("QUEST_DETAIL") == "", "and an elite one")
+    -- A German client: the tag's name is translated, so the tag's number
+    -- and the elite flag say it instead.
+    QUEST_KIND[77] = { tag = "Gruppe", tagID = 1 }
+    check(on("QUEST_DETAIL") == "", "a group quest is known by its tag number on a German client")
+    QUEST_KIND[77] = { tag = "Verlies", tagID = 81 }
+    check(on("QUEST_DETAIL") == "", "so is a dungeon quest")
+    for _, id in ipairs({ 41, 62, 85, 88, 89 }) do
+        QUEST_KIND[77] = { tag = "Schlachtzug", tagID = id }
+        check(on("QUEST_DETAIL") == "", "and tag number " .. id)
+    end
+    QUEST_KIND[77] = { tag = "Elitegegner", elite = false, tagID = 0 }
+    check(on("QUEST_DETAIL") == "", "(the English word still counts: 'elite' in Elitegegner)")
+    QUEST_KIND[77] = { tag = "Gruppenaufgabe", elite = true }
+    check(on("QUEST_DETAIL") == "", "a quest the game marks elite is a group quest whatever its name")
+    QUEST_KIND[77] = { tag = "Berufe", tagID = 267, elite = false }
+    check(on("QUEST_DETAIL") == "accept", "another tag number, not elite, with no group word, is accepted")
     QUEST_KIND[77] = nil
     GROUP_SIZE = 5
     check(on("QUEST_DETAIL") == "", "and one suggesting a group")
@@ -234,3 +253,18 @@ do
     check(PRINTED[#PRINTED]:find("accept true", 1, true), "/swiftquest debug prints the settings")
 end
 
+
+-- When the client has Enum.QuestTag, its numbers are used (a fresh copy,
+-- asked directly, so it changes nothing for the tests above).
+do
+    local savedEnum = Enum.QuestTag
+    Enum.QuestTag = { Group = 1, PvP = 41, Raid = 62, Dungeon = 501, Heroic = 85, Raid10 = 88, Raid25 = 89 }
+    local fresh = LoadAddon(ADDON_DIR, "SwiftQuest")
+    QUEST_KIND[78] = { tag = "Verlies", tagID = 501 }
+    QUEST_KIND[79] = { tag = "Verlies", tagID = 81 }
+    local _, _, g501 = fresh.QuestKind(78)
+    local _, _, g81 = fresh.QuestKind(79)
+    check(g501 == true and g81 == nil, "the client's own Enum.QuestTag numbers are used when it has them")
+    QUEST_KIND[78], QUEST_KIND[79] = nil, nil
+    Enum.QuestTag = savedEnum
+end

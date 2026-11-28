@@ -54,6 +54,23 @@ end
 -- them: low-level, repeatable, and group (group, dungeon, raid, elite,
 -- PvP). Unknown answers are nil and don't stop anything.
 local GROUP_WORDS = { "group", "dungeon", "raid", "elite", "pvp", "heroic" }
+-- The same kinds by tag number, which doesn't depend on the client's
+-- language (the tag's name is translated). Enum.QuestTag's numbers when
+-- the client has them, else the original game's; either way the words
+-- above still count too.
+local GROUP_TAGS = { Group = 1, PvP = 41, Raid = 62, Dungeon = 81, Heroic = 85, Raid10 = 88, Raid25 = 89 }
+local groupTagIDs
+local function GroupTagIDs()
+    if groupTagIDs then return groupTagIDs end
+    groupTagIDs = {}
+    local known = type(Enum) == "table" and type(Enum.QuestTag) == "table" and Enum.QuestTag or {}
+    for key, default in pairs(GROUP_TAGS) do
+        local ok, value = pcall(function() return known[key] end)
+        if not (ok and type(value) == "number") then value = default end
+        groupTagIDs[value] = true
+    end
+    return groupTagIDs
+end
 local function QuestKind(questID)
     local log = C_QuestLog
     if not (log and Usable(questID) and questID) then return end
@@ -71,6 +88,11 @@ local function QuestKind(questID)
         for _, word in ipairs(GROUP_WORDS) do
             if name:find(word, 1, true) then group = true end
         end
+    end
+    if type(tag) == "table" then
+        local id, elite = tag.tagID, tag.isElite
+        if Usable(id) and type(id) == "number" and GroupTagIDs()[id] then group = true end
+        if Usable(elite) and elite == true then group = true end
     end
     return trivial, repeatable, group
 end
