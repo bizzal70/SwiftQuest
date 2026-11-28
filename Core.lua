@@ -16,6 +16,8 @@ local defaults = {
     skipRepeatable = true,
     -- Group, dungeon, raid and elite quests are left for the player to choose.
     skipGroup = true,
+    -- Marking the rewards of a quest with a choice (Rewards.lua); it never picks.
+    rewardHelper = true,
 }
 
 -- Settings from the reading-aloud feature, which has been removed.
@@ -251,12 +253,13 @@ local function Describe()
     if db.skipTrivial then leaving[#leaving + 1] = "low-level" end
     if db.skipRepeatable then leaving[#leaving + 1] = "repeatable" end
     if db.skipGroup then leaving[#leaving + 1] = "group" end
-    return ("It %s%s."):format(table.concat(doing, " and "),
-        #leaving > 0 and (", leaving " .. table.concat(leaving, " and ") .. " quests to you") or "")
+    return ("It %s%s.%s"):format(table.concat(doing, " and "),
+        #leaving > 0 and (", leaving " .. table.concat(leaving, " and ") .. " quests to you") or "",
+        db.rewardHelper and " Reward choices are marked, never picked." or "")
 end
 
 local TOGGLES = { accept = "accept", turnin = "turnIn", lowlevel = "skipTrivial", repeatable = "skipRepeatable",
-    group = "skipGroup" }
+    group = "skipGroup", rewards = "rewardHelper" }
 
 -- Pauses or resumes SwiftQuest for this session (the key binding too).
 function ns.TogglePause()
@@ -296,6 +299,7 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.Print("/swiftquest lowlevel - leave low-level (grey) quests to you, on or off")
         ns.Print("/swiftquest repeatable - leave repeatable quests to you, on or off")
         ns.Print("/swiftquest group - leave group, dungeon, raid and elite quests to you, on or off")
+        ns.Print("/swiftquest rewards - mark the likely upgrade and the reward worth most when you get a choice, on or off")
         ns.Print("/swiftquest pause - pause or resume for this session (also a key binding)")
         ns.Print("/swiftquest debug - version and settings, for a bug report")
         ns.Print("Hold Shift while talking to someone to do it all by hand that time.")

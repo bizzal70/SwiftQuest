@@ -104,7 +104,7 @@ local rows = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "Refresh") and f.__scripts.OnClick then rows[#rows + 1] = f end
 end
-check(#rows == 5, "the options have five switches")
+check(#rows == 6, "the options have six switches")
 for index, key in ipairs({ "accept", "turnIn", "skipTrivial", "skipRepeatable" }) do
     rows[index].__scripts.OnClick(rows[index])
     local off = not ns.db[key]

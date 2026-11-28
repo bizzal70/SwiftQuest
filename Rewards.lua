@@ -1,0 +1,178 @@
+local addonName, ns = ...
+
+-- The reward helper. When a quest offers a choice of rewards, SwiftQuest
+-- still never picks one, but it marks them on the reward window:
+--  * "Upgrade?" on gear you can wear with a higher item level than what
+--    you have on in that slot (or for an empty slot);
+--  * "Worth most" on the one that sells for the most: at a vendor, or at
+--    the auction house after its cut when JunkMate knows an auction price.
+-- One line in chat says the same, with the numbers. Item level is only a
+-- rough guide to an upgrade (stats matter too), hence the question mark.
+
+-- Where each kind of gear is worn: the inventory slots it could replace.
+local SLOTS = {
+    INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_BODY = { 4 },
+    INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 },
+    INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 },
+    INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 },
+    INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 },
+    INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 },
+    INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
+}
+local AH_CUT = 0.05
+
+local tags = {}          -- reward button -> its tag
+
+local function Usable(value)
+    return value ~= nil and not (issecretvalue and issecretvalue(value))
+end
+
+local function ItemInfo(link)
+    if not (C_Item and C_Item.GetItemInfo and link) then return nil end
+    local info = { pcall(C_Item.GetItemInfo, link) }
+    if not info[1] or not Usable(info[2]) then return nil end
+    -- name, link, quality, item level, required level, type, subtype, stack, equip slot, icon, sell price
+    return { name = info[2], level = info[5], equipLoc = info[10], sell = info[12] }
+end
+
+local function Money(copper)
+    if C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString then
+        local ok, text = pcall(C_CurrencyInfo.GetCoinTextureString, math.floor(copper + 0.5))
+        if ok and Usable(text) and type(text) == "string" then return text end
+    end
+    copper = math.floor(copper + 0.5)
+    local gold, silver, rest = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if gold > 0 then parts[#parts + 1] = gold .. "g" end
+    if silver > 0 then parts[#parts + 1] = silver .. "s" end
+    if rest > 0 or #parts == 0 then parts[#parts + 1] = rest .. "c" end
+    return table.concat(parts, " ")
+end
+
+-- JunkMate's auction price for an item on this realm and faction, if it has one.
+local function AuctionPrice(itemID)
+    if type(JunkMateDB) ~= "table" or type(JunkMateDB.auction) ~= "table" or not itemID then return nil end
+    local realm = GetRealmName and GetRealmName() or "?"
+    local faction = UnitFactionGroup and UnitFactionGroup("player") or "?"
+    local store = JunkMateDB.auction[tostring(realm) .. "-" .. tostring(faction)]
+    local price = type(store) == "table" and type(store.prices) == "table" and store.prices[itemID]
+    return type(price) == "number" and price > 0 and price or nil
+end
+
+-- The lowest item level you have on in the slots a piece of gear could go,
+-- and whether one of them is empty.
+local function WornLevel(equipLoc)
+    local slots = SLOTS[equipLoc]
+    if not slots then return nil end
+    local lowest
+    for _, slot in ipairs(slots) do
+        local ok, link = pcall(GetInventoryItemLink, "player", slot)
+        if not ok or not Usable(link) or not link then return 0, true end
+        local worn = ItemInfo(link)
+        local level = worn and tonumber(worn.level)
+        if level and (not lowest or level < lowest) then lowest = level end
+    end
+    return lowest
+end
+
+-- Every choice weighed: { index, name, count, value, upgrade, level, worn }.
+-- Returns nil while the game hasn't loaded an item's details yet.
+function ns.WeighRewards()
+    local count = GetNumQuestChoices and GetNumQuestChoices() or 0
+    if not Usable(count) or count < 2 then return {} end
+    local list = {}
+    for index = 1, count do
+        local okLink, link = pcall(GetQuestItemLink, "choice", index)
+        link = okLink and Usable(link) and link or nil
+        local okInfo, name, _, amount, _, usable = pcall(GetQuestItemInfo, "choice", index)
+        local info = link and ItemInfo(link)
+        if not info then return nil end
+        local itemID = tonumber(link:match("item:(%d+)"))
+        amount = (okInfo and Usable(amount) and tonumber(amount)) or 1
+        local each = tonumber(info.sell) or 0
+        local auction = AuctionPrice(itemID)
+        if auction and auction * (1 - AH_CUT) > each then each = auction * (1 - AH_CUT) end
+        local choice = { index = index, name = (okInfo and Usable(name) and name) or info.name, count = amount,
+            value = each * amount, fromAuction = auction ~= nil and auction * (1 - AH_CUT) >= (tonumber(info.sell) or 0) }
+        if usable ~= false and SLOTS[info.equipLoc] then
+            local worn, empty = WornLevel(info.equipLoc)
+            local level = tonumber(info.level)
+            if level and worn and (empty or level > worn) then
+                choice.upgrade, choice.level, choice.worn, choice.empty = true, level, worn, empty
+            end
+        end
+        list[#list + 1] = choice
+    end
+    return list
+end
+
+local function RewardButton(index)
+    local frame = QuestInfoRewardsFrame
+    if frame and frame.RewardButtons and frame.RewardButtons[index] then return frame.RewardButtons[index] end
+    return _G["QuestInfoRewardsFrameQuestInfoItem" .. index] or _G["QuestInfoItem" .. index]
+end
+
+local function Tag(button)
+    local tag = tags[button]
+    if tag then return tag end
+    tag = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tag:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 3)
+    tag:SetJustifyH("RIGHT")
+    tags[button] = tag
+    return tag
+end
+
+local function ClearTags()
+    for _, tag in pairs(tags) do tag:SetText(""); tag:Hide() end
+end
+
+-- Marks the choices on the reward window and says it in chat. Returns the
+-- weighed list (for the tests), or nil when it has to wait for item details.
+function ns.ShowRewardHelp()
+    ClearTags()
+    if not (ns.db and ns.db.rewardHelper) then return {} end
+    local list = ns.WeighRewards()
+    if not list or #list == 0 then return list end
+    local best
+    for _, choice in ipairs(list) do
+        if choice.value > 0 and (not best or choice.value > best.value) then best = choice end
+    end
+    local said = {}
+    for _, choice in ipairs(list) do
+        local words = {}
+        if choice.upgrade then
+            words[#words + 1] = "|cff50d050Upgrade?|r"
+            said[#said + 1] = ("Upgrade? %s (item level %d, %s)"):format(choice.name, choice.level,
+                choice.empty and "nothing worn there" or ("you wear " .. choice.worn))
+        end
+        if choice == best then words[#words + 1] = "|cffffd100Worth most|r" end
+        local button = RewardButton(choice.index)
+        if button and #words > 0 then
+            local tag = Tag(button)
+            tag:SetText(table.concat(words, " "))
+            tag:Show()
+        end
+    end
+    if best then
+        said[#said + 1] = ("Worth most: %s (%s %s)"):format(best.name, best.fromAuction and "about" or "sells for",
+            Money(best.value) .. (best.fromAuction and " at the auction house" or ""))
+    end
+    if #said > 0 then ns.Print("Rewards: " .. table.concat(said, ". ") .. ". You choose.") end
+    return list
+end
+
+local events = CreateFrame("Frame")
+for _, event in ipairs({ "QUEST_COMPLETE", "QUEST_FINISHED", "GET_ITEM_INFO_RECEIVED" }) do
+    pcall(events.RegisterEvent, events, event)
+end
+local waiting = false
+events:SetScript("OnEvent", function(_, event)
+    if event == "QUEST_FINISHED" then
+        waiting = false
+        ClearTags()
+    elseif event == "QUEST_COMPLETE" or (event == "GET_ITEM_INFO_RECEIVED" and waiting) then
+        local ok, result = pcall(ns.ShowRewardHelp)
+        -- An item's details still loading: try again when the game has them.
+        waiting = ok and result == nil
+    end
+end)
