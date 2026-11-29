@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.7.0
+
+- **Found a bug? Copy it:** when SwiftQuest hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/swiftquest errors` lists them, `/swiftquest errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/swiftquest errors clear` empties the log. The game's own error handling is unchanged.
+
 ## 0.6.2
 
 - The reward helper finds JunkMate's auction prices even on the odd login where Forever gives an empty realm name (the same realm rule as JunkMate, AuctionMate and AltGlance).

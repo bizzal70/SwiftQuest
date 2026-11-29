@@ -46,6 +46,10 @@ Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in 
 
 With a game controller, the **B** button closes the SwiftQuest options, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
+## Found a bug?
+
+If something goes wrong, SwiftQuest notes the Lua error and says so in chat once. Type `/swiftquest errors` to see what it noted, or `/swiftquest errors copy` to open it ready to copy (Ctrl+C), then paste it into a comment on the addon's CurseForge page or an [issue on GitHub](https://github.com/bizzal70/SwiftQuest/issues). Read it first: it can name items or characters. `/swiftquest errors clear` empties the log.
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:
