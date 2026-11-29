@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.6.2
+
+- The reward helper finds JunkMate's auction prices even on the odd login where Forever gives an empty realm name (the same realm rule as JunkMate, AuctionMate and AltGlance).
+
 ## 0.6.1
 
 - Works on non-English game clients too: group, dungeon, raid, PvP and elite quests are now recognised by the game's own quest type, not only by the English word in their tag, so "Skip group quests" works in any language. Nothing changes on an English client.
