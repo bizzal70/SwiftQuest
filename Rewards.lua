@@ -3,10 +3,10 @@ local addonName, ns = ...
 -- The reward helper. When a quest offers a choice of rewards, SwiftQuest
 -- still never picks one, but it marks them on the reward window, with a
 -- small badge on the item's icon (a green + for an upgrade, a gold coin for
--- the one worth most) and the words in the item's tooltip:
+-- the one that sells for the most) and the words in the item's tooltip:
 --  * "Upgrade?" on gear you can wear with a higher item level than what
 --    you have on in that slot (or for an empty slot);
---  * "Worth most" on the one that sells for the most: at a vendor, or at
+--  * "Sells for most" on the one that sells for the most: at a vendor, or at
 --    the auction house after its cut when JunkMate knows an auction price.
 -- One line in chat says the same, with the numbers.
 --
@@ -30,7 +30,7 @@ local SLOTS = {
 local AH_CUT = 0.05
 
 local badges = {}        -- reward button -> { up = FontString, coin = Texture }
-local marks = {}         -- reward index -> its words ("Upgrade? Worth most"), for the tooltip
+local marks = {}         -- reward index -> its words ("Upgrade? Sells for most"), for the tooltip
 
 local function Usable(value)
     return value ~= nil and not (issecretvalue and issecretvalue(value))
@@ -490,7 +490,7 @@ local function AddMarkToTooltip(tooltip, kind, index)
         tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (choice.why or ""), 1, 1, 1, true)
     end
     if choice and choice.best then
-        tooltip:AddLine("|cffffd100Worth most|r of the rewards to choose from", 1, 1, 1)
+        tooltip:AddLine("|cffffd100Sells for the most|r of these rewards, if you'd rather sell one: " .. (choice.sellText or ""), 1, 1, 1, true)
     end
     tooltip:Show()
 end
@@ -505,9 +505,17 @@ function ns.ShowRewardHelp()
     if not (ns.db and ns.db.rewardHelper) then return {} end
     local list = ns.WeighRewards()
     if not list or #list == 0 then return list end
-    local best
+    -- The one that sells for the most; none when they all fetch the same.
+    local best, tie
     for _, choice in ipairs(list) do
-        if choice.value > 0 and (not best or choice.value > best.value) then best = choice end
+        if choice.value > 0 then
+            if not best or choice.value > best.value then best, tie = choice, false
+            elseif choice.value == best.value then tie = true end
+        end
+    end
+    if tie then best = nil end
+    local function Price(choice)
+        return choice.fromAuction and ("about " .. Money(choice.value) .. " at the auction house") or Money(choice.value)
     end
     local said = {}
     ns.lastRewards = {}
@@ -517,9 +525,9 @@ function ns.ShowRewardHelp()
         local words = {}
         if choice.upgrade then
             words[#words + 1] = "|cff50d050Upgrade?|r"
-            said[#said + 1] = ("Upgrade? %s (%s)"):format(choice.name, choice.why or "")
+            said[#said + 1] = ("%s looks like an upgrade (%s)"):format(choice.name, choice.why or "")
         end
-        if choice == best then words[#words + 1] = "|cffffd100Worth most|r" end
+        if choice == best then words[#words + 1] = "|cffffd100Sells for most|r" end
         if #words > 0 then marks[choice.index] = table.concat(words, " ") end
         local button = RewardButton(choice.index)
         if button and #words > 0 then
@@ -528,11 +536,25 @@ function ns.ShowRewardHelp()
             if choice == best then badge.coin:Show() end
         end
     end
+    local anyGear = false
+    for _, choice in ipairs(list) do if choice.upgrade ~= nil then anyGear = true end end
+    if #said == 0 and anyGear then said[1] = "none of them is an upgrade for you" end
     if best then
-        said[#said + 1] = ("Worth most: %s (%s %s)"):format(best.name, best.fromAuction and "about" or "sells for",
-            Money(best.value) .. (best.fromAuction and " at the auction house" or ""))
+        local others = {}
+        for _, choice in ipairs(list) do
+            if choice ~= best then others[#others + 1] = choice.name .. " " .. Price(choice) end
+        end
+        best.sellText = Price(best) .. (#others > 0 and ("; " .. table.concat(others, ", ")) or "")
+        if best.upgrade then
+            said[#said + 1] = ("it also sells for the most (%s)"):format(best.sellText)
+        else
+            said[#said + 1] = ("if you'd rather sell one, %s sells for the most (%s)"):format(best.name, best.sellText)
+        end
     end
-    if #said > 0 then ns.Print(ns.JudgedFor() .. table.concat(said, ". ") .. ". You choose (on the icons: |cff50d050+|r upgrade, coin worth most).") end
+    if #said > 0 then
+        for index, sentence in ipairs(said) do said[index] = sentence:sub(1, 1):upper() .. sentence:sub(2) end
+        ns.Print(ns.JudgedFor() .. table.concat(said, ". ") .. ". You choose. On the icons: |cff50d050+|r upgrade, coin sells for most.")
+    end
     return list
 end
 

@@ -55,14 +55,15 @@ end
 
 Fire("QUEST_COMPLETE")
 check(#CHOSEN == 0, "it never picks a reward")
-check(Tag(1):find("Upgrade?", 1, true) and not Tag(1):find("Worth most", 1, true), "the boots are marked as a likely upgrade: " .. Tag(1))
+check(Tag(1):find("Upgrade?", 1, true) and not Tag(1):find("Sells for most", 1, true), "the boots are marked as a likely upgrade: " .. Tag(1))
 check(Tag(2) == "", "the ring, worse than both worn, isn't marked")
-check(Tag(3):find("Worth most", 1, true), "the potions, worth 5 x 1s, are marked as worth most: " .. Tag(3))
+check(Tag(3):find("Sells for most", 1, true), "the potions, 5 x 1s, are marked as selling for the most: " .. Tag(3))
 check(Badges(1) == "+" and Badges(2) == "" and Badges(3) == "coin",
     "on the icons: a + on the upgrade, a coin on the one worth most, nothing on the ring: " .. Badges(1) .. "/" .. Badges(3))
 local said = PRINTED[#PRINTED]
-check(said:find("Upgrade? Fine Leather Boots (item level 14, you wear 9)", 1, true) and said:find("Worth most: Healing Potion (sells for 5s)", 1, true)
-    and said:find("You choose (on the icons", 1, true), "and chat says why: " .. said)
+check(said:find("Fine Leather Boots looks like an upgrade (item level 14, you wear 9)", 1, true)
+    and said:find("If you'd rather sell one, Healing Potion sells for the most (5s; Fine Leather Boots 1s 20c, Copper Ring 30c)", 1, true)
+    and said:find("You choose. On the icons", 1, true), "and chat says why: " .. said)
 
 -- An empty slot: anything wearable there is an upgrade.
 WORN[8] = nil
@@ -73,7 +74,7 @@ WORN[8] = 201
 -- With JunkMate's auction prices, the auction house can make the ring worth most.
 JunkMateDB = { auction = { ["Forever-Alliance"] = { prices = { [102] = 20000 } } } }
 Fire("QUEST_COMPLETE")
-check(Tag(2):find("Worth most", 1, true) and PRINTED[#PRINTED]:find("about", 1, true) and PRINTED[#PRINTED]:find("at the auction house", 1, true),
+check(Tag(2):find("Sells for most", 1, true) and PRINTED[#PRINTED]:find("about", 1, true) and PRINTED[#PRINTED]:find("at the auction house", 1, true),
     "JunkMate's auction price counts, after the auction house's cut: " .. PRINTED[#PRINTED])
 JunkMateDB = nil
 
@@ -269,6 +270,43 @@ do
     check(spec.name == "Blood" and spec.role == "TANK" and spec.main.STRENGTH == 1 and spec.how == "spec",
         "a specialization the game reports, with its main stat and role, is used as is")
     GetSpecialization, GetSpecializationInfo, GetNumTalentTabs, GetTalentTabInfo = nil, nil, nil, nil
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    C_Item.GetItemStats = nil
+end
+
+-- 0.7.5: the selling advice reads as a choice of its own, with the prices side by side.
+do
+    ns.db.rewardHelper = true
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    local STATS = { [601] = { RESISTANCE0_NAME = 20 }, [602] = { RESISTANCE0_NAME = 6 }, [603] = { RESISTANCE0_NAME = 30 } }
+    C_Item.GetItemStats = function(link) return STATS[tonumber(tostring(link):match("item:(%d+)"))] end
+    ITEMS[601] = { name = "Graystone Bracers", level = 8, equipLoc = "INVTYPE_WRIST", sell = 15 }
+    ITEMS[602] = { name = "Gardening Gloves", level = 9, equipLoc = "INVTYPE_HAND", sell = 23 }
+    ITEMS[603] = { name = "Heavy Gloves", level = 9, equipLoc = "INVTYPE_HAND", sell = 15 }
+    ITEMS[611] = { name = "Flimsy Chain Bracers", level = 3, equipLoc = "INVTYPE_WRIST", sell = 1 }
+    ITEMS[612] = { name = "Old Gloves", level = 3, equipLoc = "INVTYPE_HAND", sell = 1 }
+    STATS[611], STATS[612] = { RESISTANCE0_NAME = 6 }, { RESISTANCE0_NAME = 10 }
+    WORN[9], WORN[10] = 611, 612
+    CHOICES = { { 601, 1 }, { 602, 1 } }
+    ns.ShowRewardHelp()
+    local line = PRINTED[#PRINTED]
+    check(line:find("Graystone Bracers looks like an upgrade (over your Flimsy Chain Bracers: +14 armor). If you'd rather sell one, Gardening Gloves sells for the most (23c; Graystone Bracers 15c). You choose.", 1, true),
+        "the upgrade first, then selling as a choice of its own, with both prices: " .. line)
+    -- The upgrade also sells for the most.
+    CHOICES = { { 601, 1 }, { 603, 1 } }
+    ITEMS[601].sell = 40
+    ns.ShowRewardHelp()
+    line = PRINTED[#PRINTED]
+    check(line:find("It also sells for the most (40c; Heavy Gloves 15c)", 1, true) or line:find("it also sells for the most (40c; Heavy Gloves 15c)", 1, true),
+        "when the upgrade also sells for the most, it says so: " .. line)
+    -- No upgrade, same price: it says none is an upgrade and marks no coin.
+    WORN[9], WORN[10] = 601, 603
+    ITEMS[601].sell, ITEMS[603].sell = 15, 15
+    ns.ShowRewardHelp()
+    line = PRINTED[#PRINTED]
+    check(line:find("None of them is an upgrade for you. You choose.", 1, true) and Tag(1) == "" and Tag(2) == "",
+        "nothing better and the same price: none is an upgrade, and nothing is marked: " .. line)
     for slot in pairs(WORN) do WORN[slot] = nil end
     C_Item.GetItemStats = nil
 end

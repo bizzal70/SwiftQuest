@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.7.5
+
+- **The reward line reads plainly:** "Worth most" only ever meant the price a vendor (or the auction house) pays, so it's now called that. The line puts the upgrade first and selling as a choice of its own, with every reward's price side by side: "Graystone Bracers looks like an upgrade (over your Flimsy Chain Bracers: +14 armor). If you'd rather sell one, Gardening Gloves sells for the most (23c; Graystone Bracers 15c)." When none is better than what you wear it says so, and when they all sell for the same, no coin is shown.
+
 ## 0.7.4
 
 - **Your spec and talents count:** the talent tree with the most points (or the specialization the game reports) sets what the character wants: a Holy paladin's upgrade is Intellect, a Retribution one's Strength. Tanks (Protection, a reported tank spec) value Stamina and armor more, healers Spirit. The chat line says who it judged for: "Rewards for your Holy Paladin: ...". Before talents, the class and the gear worn decide.

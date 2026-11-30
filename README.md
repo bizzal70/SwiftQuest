@@ -25,7 +25,7 @@ With only two places left in your quest log, SwiftQuest stops accepting new ques
 
 ## Reward choices
 
-SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them with a badge on the icon (the words are in the item's tooltip): a green **+** (Upgrade?) on gear that gives your class more than what you have on in that slot, judged on armor, weapon damage and the stats your character uses, from its spec (the talent tree with the most points: a Holy paladin wants Intellect, a tank Stamina and armor) and the gear it has on, the same way for every class (or for an empty slot), and a gold **coin** (Worth most) on the one that sells for the most, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.
+SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them with a badge on the icon (the words are in the item's tooltip): a green **+** (Upgrade?) on gear that gives your class more than what you have on in that slot, judged on armor, weapon damage and the stats your character uses, from its spec (the talent tree with the most points: a Holy paladin wants Intellect, a tank Stamina and armor) and the gear it has on, the same way for every class (or for an empty slot), and a gold **coin** (Sells for most) on the one that sells for the most, for when you'd rather sell one, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.
 
 ## Options
 
