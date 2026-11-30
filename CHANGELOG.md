@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.7.2
+
+- **Reward marks no longer cover the item names:** "Upgrade?" and "Worth most" were written across the reward buttons, which are narrow on a handheld, so they ran over the names. Now each choice gets a small badge on its icon (a green **+** for a likely upgrade, a gold **coin** for the one worth most), and the words, with the item levels, are in the item's tooltip. The line in chat says what the badges mean.
+
 ## 0.7.1
 
 - **Every failure goes in the error log:** when a part of SwiftQuest runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/swiftquest errors` shows them; with your saved data shared, they can be read from either device.

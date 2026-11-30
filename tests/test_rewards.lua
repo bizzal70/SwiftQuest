@@ -39,12 +39,18 @@ local function check(cond, what) if not cond then error("CHECK FAILED: " .. what
 Fire("ADDON_LOADED", "SwiftQuest")
 check(ns.db.rewardHelper, "the reward helper starts on")
 
-local function Tag(index)
+local function Tag(index) return ns.RewardMark(index) end
+-- The badges shown on a reward's icon: "+" and/or "coin".
+local function Badges(index)
     local button = QuestInfoRewardsFrame.RewardButtons[index]
+    local shown = {}
     for _, f in ipairs(Frames()) do
-        if rawget(f, "__text") and f.__shown and f.__point and f.__point[2] == button then return f.__text end
+        if f.__shown and f.__point and f.__point[2] == button then
+            shown[#shown + 1] = rawget(f, "__text") and "+" or "coin"
+        end
     end
-    return ""
+    table.sort(shown)
+    return table.concat(shown, " ")
 end
 
 Fire("QUEST_COMPLETE")
@@ -52,9 +58,11 @@ check(#CHOSEN == 0, "it never picks a reward")
 check(Tag(1):find("Upgrade?", 1, true) and not Tag(1):find("Worth most", 1, true), "the boots are marked as a likely upgrade: " .. Tag(1))
 check(Tag(2) == "", "the ring, worse than both worn, isn't marked")
 check(Tag(3):find("Worth most", 1, true), "the potions, worth 5 x 1s, are marked as worth most: " .. Tag(3))
+check(Badges(1) == "+" and Badges(2) == "" and Badges(3) == "coin",
+    "on the icons: a + on the upgrade, a coin on the one worth most, nothing on the ring: " .. Badges(1) .. "/" .. Badges(3))
 local said = PRINTED[#PRINTED]
 check(said:find("Upgrade? Fine Leather Boots (item level 14, you wear 9)", 1, true) and said:find("Worth most: Healing Potion (sells for 5s)", 1, true)
-    and said:find("You choose.", 1, true), "and chat says why: " .. said)
+    and said:find("You choose (on the icons", 1, true), "and chat says why: " .. said)
 
 -- An empty slot: anything wearable there is an upgrade.
 WORN[8] = nil
@@ -81,7 +89,7 @@ check(#PRINTED == before + 1, "and marks the rewards once the game has it")
 
 -- Closing the window clears the marks; one reward only isn't helped.
 Fire("QUEST_FINISHED")
-check(Tag(1) == "" and Tag(3) == "", "closing the window clears the marks")
+check(Tag(1) == "" and Tag(3) == "" and Badges(1) == "" and Badges(3) == "", "closing the window clears the marks")
 CHOICES = { { 101, 1 } }
 before = #PRINTED
 Fire("QUEST_COMPLETE")

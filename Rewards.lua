@@ -1,7 +1,9 @@
 local addonName, ns = ...
 
 -- The reward helper. When a quest offers a choice of rewards, SwiftQuest
--- still never picks one, but it marks them on the reward window:
+-- still never picks one, but it marks them on the reward window, with a
+-- small badge on the item's icon (a green + for an upgrade, a gold coin for
+-- the one worth most) and the words in the item's tooltip:
 --  * "Upgrade?" on gear you can wear with a higher item level than what
 --    you have on in that slot (or for an empty slot);
 --  * "Worth most" on the one that sells for the most: at a vendor, or at
@@ -21,7 +23,8 @@ local SLOTS = {
 }
 local AH_CUT = 0.05
 
-local tags = {}          -- reward button -> its tag
+local badges = {}        -- reward button -> { up = FontString, coin = Texture }
+local marks = {}         -- reward index -> its words ("Upgrade? Worth most"), for the tooltip
 
 local function Usable(value)
     return value ~= nil and not (issecretvalue and issecretvalue(value))
@@ -139,18 +142,57 @@ local function RewardButton(index)
     return _G["QuestInfoRewardsFrameQuestInfoItem" .. index] or _G["QuestInfoItem" .. index]
 end
 
-local function Tag(button)
-    local tag = tags[button]
-    if tag then return tag end
-    tag = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tag:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 3)
-    tag:SetJustifyH("RIGHT")
-    tags[button] = tag
-    return tag
+-- The item's icon on a reward button (the badges sit on it, clear of the
+-- item's name, which can take two lines on a narrow button).
+local function IconOf(button)
+    local name = button.GetName and button:GetName()
+    for _, icon in ipairs({ rawget(button, "Icon"), rawget(button, "icon"), name and _G[name .. "IconTexture"] }) do
+        if type(icon) == "table" then return icon end
+    end
+    return button
+end
+
+local function Badges(button)
+    local badge = badges[button]
+    if badge then return badge end
+    local icon = IconOf(button)
+    badge = {}
+    badge.up = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+    badge.up:SetPoint("TOPLEFT", icon, "TOPLEFT", 1, -1)
+    badge.up:SetText("|cff50d050+|r")
+    badge.up:Hide()
+    badge.coin = button:CreateTexture(nil, "OVERLAY")
+    badge.coin:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+    badge.coin:SetSize(14, 14)
+    badge.coin:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+    badge.coin:Hide()
+    badges[button] = badge
+    return badge
 end
 
 local function ClearTags()
-    for _, tag in pairs(tags) do tag:SetText(""); tag:Hide() end
+    for _, badge in pairs(badges) do badge.up:Hide(); badge.coin:Hide() end
+    for index in pairs(marks) do marks[index] = nil end
+end
+
+-- What SwiftQuest marked a reward with, in words ("" for nothing).
+function ns.RewardMark(index) return marks[index] or "" end
+
+-- The words go in the reward's tooltip, so a badge is never a puzzle.
+local function AddMarkToTooltip(tooltip, kind, index)
+    if kind ~= "choice" or not marks[index] then return end
+    local choice = ns.lastRewards and ns.lastRewards[index]
+    if choice and choice.upgrade then
+        tooltip:AddLine(("|cff50d050+ Upgrade?|r item level %d, %s"):format(choice.level,
+            choice.empty and "nothing worn there" or ("you wear " .. choice.worn)), 1, 1, 1)
+    end
+    if choice and choice.best then
+        tooltip:AddLine("|cffffd100Worth most|r of the rewards to choose from", 1, 1, 1)
+    end
+    tooltip:Show()
+end
+if GameTooltip and type(GameTooltip.SetQuestItem) == "function" then
+    hooksecurefunc(GameTooltip, "SetQuestItem", function(...) ns.Try("RewardTooltip", AddMarkToTooltip, ...) end)
 end
 
 -- Marks the choices on the reward window and says it in chat. Returns the
@@ -165,7 +207,10 @@ function ns.ShowRewardHelp()
         if choice.value > 0 and (not best or choice.value > best.value) then best = choice end
     end
     local said = {}
+    ns.lastRewards = {}
     for _, choice in ipairs(list) do
+        choice.best = choice == best
+        ns.lastRewards[choice.index] = choice
         local words = {}
         if choice.upgrade then
             words[#words + 1] = "|cff50d050Upgrade?|r"
@@ -173,18 +218,19 @@ function ns.ShowRewardHelp()
                 choice.empty and "nothing worn there" or ("you wear " .. choice.worn))
         end
         if choice == best then words[#words + 1] = "|cffffd100Worth most|r" end
+        if #words > 0 then marks[choice.index] = table.concat(words, " ") end
         local button = RewardButton(choice.index)
         if button and #words > 0 then
-            local tag = Tag(button)
-            tag:SetText(table.concat(words, " "))
-            tag:Show()
+            local badge = Badges(button)
+            if choice.upgrade then badge.up:Show() end
+            if choice == best then badge.coin:Show() end
         end
     end
     if best then
         said[#said + 1] = ("Worth most: %s (%s %s)"):format(best.name, best.fromAuction and "about" or "sells for",
             Money(best.value) .. (best.fromAuction and " at the auction house" or ""))
     end
-    if #said > 0 then ns.Print("Rewards: " .. table.concat(said, ". ") .. ". You choose.") end
+    if #said > 0 then ns.Print("Rewards: " .. table.concat(said, ". ") .. ". You choose (on the icons: |cff50d050+|r upgrade, coin worth most).") end
     return list
 end
 

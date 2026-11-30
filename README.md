@@ -25,7 +25,7 @@ With only two places left in your quest log, SwiftQuest stops accepting new ques
 
 ## Reward choices
 
-SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them: **Upgrade?** on gear you can wear with a higher item level than what you have on in that slot (or for an empty slot), and **Worth most** on the one that sells for the most, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.
+SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them with a badge on the icon (the words are in the item's tooltip): a green **+** (Upgrade?) on gear you can wear with a higher item level than what you have on in that slot (or for an empty slot), and a gold **coin** (Worth most) on the one that sells for the most, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.
 
 ## Options
 
