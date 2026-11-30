@@ -10,13 +10,12 @@ local addonName, ns = ...
 --    the auction house after its cut when JunkMate knows an auction price.
 -- One line in chat says the same, with the numbers.
 --
--- An upgrade is judged on what the item does for this character, not its
--- item level alone: its armor plus the stats that matter to the class
--- (Strength for a warrior, Intellect for a mage, and so on), against what's
--- worn in that slot. A higher item level of the wrong kind (cloth with
--- Intellect for a warrior) is not an upgrade. Only when the game gives no
--- stats for either item does item level decide. Still a question mark:
--- talents and specs can change what's best.
+-- An upgrade is judged on what the item does for the character being
+-- played, the same way for every class: its armor, stats and weapon damage,
+-- weighted by the stats that character's own gear shows it uses (the class
+-- is only a first guess for one in starting gear), against what's worn
+-- there. Only when the game gives no stats does item level decide. Still a
+-- question mark: talents and specs can change what's best.
 
 -- Where each kind of gear is worn: the inventory slots it could replace.
 local SLOTS = {
@@ -96,32 +95,139 @@ local function AuctionPrice(itemID)
     return type(price) == "number" and price > 0 and price or nil
 end
 
--- What each stat is worth to a class, roughly (armor counts too, below).
--- Stats not listed (hit, crit, resistances...) count a little for everyone.
-local PHYSICAL = { STRENGTH = 1, AGILITY = 0.5, STAMINA = 0.6 }
-local WEIGHTS = {
-    WARRIOR = PHYSICAL, DEATHKNIGHT = PHYSICAL,
-    PALADIN = { STRENGTH = 1, STAMINA = 0.6, INTELLECT = 0.4, AGILITY = 0.3 },
-    ROGUE = { AGILITY = 1, STRENGTH = 0.4, STAMINA = 0.6 },
-    HUNTER = { AGILITY = 1, STAMINA = 0.6, INTELLECT = 0.3 },
-    SHAMAN = { STRENGTH = 0.6, AGILITY = 0.6, INTELLECT = 0.6, STAMINA = 0.6, SPIRIT = 0.3 },
-    DRUID = { AGILITY = 0.6, STRENGTH = 0.6, INTELLECT = 0.6, STAMINA = 0.6, SPIRIT = 0.4 },
-    MAGE = { INTELLECT = 1, SPIRIT = 0.6, STAMINA = 0.6 },
-    PRIEST = { INTELLECT = 1, SPIRIT = 0.7, STAMINA = 0.6 },
-    WARLOCK = { INTELLECT = 1, STAMINA = 0.8, SPIRIT = 0.5 },
-}
-local ARMOR_WEIGHT = 0.1     -- ten armor is worth about one main stat
-local OTHER_WEIGHT = 0.3
+-- What each stat is worth to the character being played. Worked out the
+-- same way for every class: from the gear it has on (a character wearing
+-- Strength wants Strength, one wearing Intellect wants Intellect, whatever
+-- its class or spec), with the class only as a starting guess for a
+-- character still in starting gear. Stamina is worth the same to everyone.
+local MAIN = { "STRENGTH", "AGILITY", "INTELLECT" }
+local STAT_ORDER = { "STRENGTH", "AGILITY", "STAMINA", "INTELLECT", "SPIRIT" }
 local STAT_WORDS = { STRENGTH = "Strength", AGILITY = "Agility", STAMINA = "Stamina", INTELLECT = "Intellect", SPIRIT = "Spirit" }
+local CLASS_GUESS = {      -- main stat(s) a class usually wants, before its gear says
+    WARRIOR = { STRENGTH = 1, AGILITY = 0.5 }, DEATHKNIGHT = { STRENGTH = 1 },
+    PALADIN = { STRENGTH = 1, INTELLECT = 0.5 }, ROGUE = { AGILITY = 1, STRENGTH = 0.3 },
+    HUNTER = { AGILITY = 1, INTELLECT = 0.3 }, MONK = { AGILITY = 1, INTELLECT = 0.5 },
+    DEMONHUNTER = { AGILITY = 1 }, EVOKER = { INTELLECT = 1 },
+    SHAMAN = { INTELLECT = 0.8, AGILITY = 0.8, STRENGTH = 0.5 },
+    DRUID = { INTELLECT = 0.8, AGILITY = 0.8, STRENGTH = 0.5 },
+    MAGE = { INTELLECT = 1 }, PRIEST = { INTELLECT = 1 }, WARLOCK = { INTELLECT = 1 },
+}
+-- Each class's talent trees, in the game's order: the main stat each wants,
+-- and whether it tanks or heals (a tank values Stamina and armor more, a
+-- healer Spirit). Names are matched first, the position if they don't.
+local TREES = {
+    WARRIOR = { { "Arms", { STRENGTH = 1 } }, { "Fury", { STRENGTH = 1 } }, { "Protection", { STRENGTH = 1 }, "TANK" } },
+    PALADIN = { { "Holy", { INTELLECT = 1 }, "HEALER" }, { "Protection", { STRENGTH = 1 }, "TANK" }, { "Retribution", { STRENGTH = 1 } } },
+    HUNTER = { { "Beast Mastery", { AGILITY = 1 } }, { "Marksmanship", { AGILITY = 1 } }, { "Survival", { AGILITY = 1 } } },
+    ROGUE = { { "Assassination", { AGILITY = 1 } }, { "Combat", { AGILITY = 1 } }, { "Subtlety", { AGILITY = 1 } } },
+    PRIEST = { { "Discipline", { INTELLECT = 1 }, "HEALER" }, { "Holy", { INTELLECT = 1 }, "HEALER" }, { "Shadow", { INTELLECT = 1 } } },
+    SHAMAN = { { "Elemental", { INTELLECT = 1 } }, { "Enhancement", { AGILITY = 1, STRENGTH = 0.6 } }, { "Restoration", { INTELLECT = 1 }, "HEALER" } },
+    MAGE = { { "Arcane", { INTELLECT = 1 } }, { "Fire", { INTELLECT = 1 } }, { "Frost", { INTELLECT = 1 } } },
+    WARLOCK = { { "Affliction", { INTELLECT = 1 } }, { "Demonology", { INTELLECT = 1 } }, { "Destruction", { INTELLECT = 1 } } },
+    DRUID = { { "Balance", { INTELLECT = 1 } }, { "Feral Combat", { AGILITY = 1, STRENGTH = 0.6 } }, { "Restoration", { INTELLECT = 1 }, "HEALER" } },
+}
+local PRIMARY = { [1] = "STRENGTH", [2] = "AGILITY", [4] = "INTELLECT" }   -- the game's primary-stat numbers
 
--- An item's armor and stats, as { armor = n, STRENGTH = n, ..., other = n },
--- or nil when the game gives none.
+-- Talent points in each tree, from the trait system, the way Forever's own
+-- talent frame reads them (the same way MacroKit does); then the classic
+-- talent functions for clients that still have them.
+local function TalentPoints()
+    if C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo
+            and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo then
+        local ok, points, names = pcall(function()
+            local configID = C_ClassTalents.GetActiveConfigID()
+            if not configID and C_SpecializationInfo and C_SpecializationInfo.GetCombatConfigIDForSpecGroup
+                and C_SpecializationInfo.GetActiveSpecGroup then
+                configID = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(C_SpecializationInfo.GetActiveSpecGroup())
+            end
+            if not configID then return nil end
+            local config = C_Traits.GetConfigInfo(configID)
+            local treeID = config and config.treeIDs and config.treeIDs[1]
+            if not treeID then return nil end
+            local displays = C_Traits.GetGroupDisplayInfoByTreeID(treeID)
+            if type(displays) ~= "table" or #displays == 0 then return nil end
+            local ids = {}
+            for _, display in ipairs(displays) do ids[#ids + 1] = display.groupID end
+            local infos = C_Traits.GetGroupCurrencyInfo(configID, ids) or {}
+            local spent, labels = {}, {}
+            for index, display in ipairs(displays) do
+                spent[index], labels[index] = 0, display.displayName
+                for _, info in ipairs(infos) do
+                    if info.traitNodeGroupID == display.groupID and info.currencyInfos and info.currencyInfos[1] then
+                        spent[index] = tonumber(info.currencyInfos[1].spent) or 0
+                    end
+                end
+            end
+            return spent, labels
+        end)
+        if ok and points then return points, names end
+    end
+    if type(GetNumTalentTabs) ~= "function" or type(GetTalentTabInfo) ~= "function" then return nil end
+    local ok, count = pcall(GetNumTalentTabs)
+    if not ok or type(count) ~= "number" or count < 1 then return nil end
+    local points, names = {}, {}
+    for tab = 1, count do
+        local ok2, a, b, c, d, e = pcall(GetTalentTabInfo, tab)
+        if not ok2 then return nil end
+        local spent, name
+        if type(a) == "number" then spent, name = e, b else spent, name = c, a end
+        points[tab] = type(spent) == "number" and spent or 0
+        names[tab] = type(name) == "string" and name or nil
+    end
+    return points, names
+end
+
+-- The spec being played: { name, main = { STAT = n }, role, how }, or nil
+-- before there is one (no talents yet). A specialization the game reports
+-- comes first (with its own primary stat and role); then the talent tree
+-- with the most points.
+function ns.PlayedSpec()
+    if type(GetSpecialization) == "function" and type(GetSpecializationInfo) == "function" then
+        local ok, index = pcall(GetSpecialization)
+        if ok and type(index) == "number" and index > 0 then
+            local ok2, _, name, _, _, role, primary = pcall(GetSpecializationInfo, index)
+            if ok2 and PRIMARY[primary] then
+                return { name = name, main = { [PRIMARY[primary]] = 1 }, role = role, how = "spec" }
+            end
+        end
+    end
+    local _, class = (UnitClass or function() end)("player")
+    local trees = TREES[class]
+    local points, names = TalentPoints()
+    if not (trees and points) then return nil end
+    local best, most, tied = nil, 0, false
+    for tab, spent in ipairs(points) do
+        if spent > most then best, most, tied = tab, spent, false
+        elseif spent == most and spent > 0 then tied = true end
+    end
+    if not best or tied then return nil end
+    local name = names and names[best]
+    local tree
+    if type(name) == "string" then
+        for _, candidate in ipairs(trees) do
+            if candidate[1]:lower() == name:lower() then tree = candidate end
+        end
+    end
+    tree = tree or trees[best]
+    if not tree then return nil end
+    return { name = tree[1], main = tree[2], role = tree[3], how = "talents", points = most }
+end
+
+local ARMOR_WEIGHT = 0.1     -- ten armor is worth about one main stat
+local STAMINA_WEIGHT = 0.6
+local OTHER_WEIGHT = 0.3     -- hit, crit, resistances...: a little for everyone
+local LEARN_FROM = 4         -- main-stat points worn before the gear outweighs the class guess
+local WORN_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
+
+-- An item's armor, stats and weapon damage, as
+-- { armor = n, dps = n, STRENGTH = n, ..., other = n }; nil when the game
+-- gives nothing to read.
 function ns.ItemStats(link)
     local get = (C_Item and C_Item.GetItemStats) or GetItemStats
     if not (get and link) then return nil end
     local ok, raw = pcall(get, link)
     if not ok or type(raw) ~= "table" then return nil end
-    local stats, any = { armor = 0, other = 0 }, false
+    local stats, any = { armor = 0, dps = 0, other = 0 }, false
     for key, amount in pairs(raw) do
         amount = Usable(amount) and tonumber(amount)
         if type(key) == "string" and amount then
@@ -129,6 +235,8 @@ function ns.ItemStats(link)
             local stat = key:match("^ITEM_MOD_(%u+)_SHORT$")
             if key:find("^RESISTANCE0_NAME") or key == "ITEM_MOD_ARMOR_SHORT" then
                 stats.armor = stats.armor + amount
+            elseif key:find("DAMAGE_PER_SECOND") then
+                stats.dps = stats.dps + amount
             elseif stat and STAT_WORDS[stat] then
                 stats[stat] = (stats[stat] or 0) + amount
             else
@@ -145,66 +253,145 @@ function ns.ItemStats(link)
             if armor then stats.armor, any = armor, true; break end
         end
     end
-    return any and stats or { armor = 0, other = 0 }
+    return any and stats or { armor = 0, dps = 0, other = 0 }
 end
 
--- How much an item's stats are worth to this character.
-function ns.StatScore(stats)
+-- The weights for the character being played: { STRENGTH = n, ..., physical = bool, from = "gear"|"class"|"both"|"none" }.
+function ns.StatWeights()
+    local worn, total = { STRENGTH = 0, AGILITY = 0, INTELLECT = 0 }, 0
+    for _, slot in ipairs(WORN_SLOTS) do
+        local ok, link = pcall(GetInventoryItemLink, "player", slot)
+        local stats = ok and Usable(link) and link and ns.ItemStats(link)
+        if stats then
+            for _, stat in ipairs(MAIN) do
+                worn[stat] = worn[stat] + (stats[stat] or 0)
+                total = total + (stats[stat] or 0)
+            end
+        end
+    end
+    local _, class = (UnitClass or function() end)("player")
+    local spec = ns.PlayedSpec()
+    local guess = spec and spec.main or CLASS_GUESS[class]
+    local learned
+    if total > 0 then
+        local top = math.max(worn.STRENGTH, worn.AGILITY, worn.INTELLECT)
+        learned = {}
+        for _, stat in ipairs(MAIN) do learned[stat] = worn[stat] / top end
+    end
+    -- How far to trust the gear over the class guess: fully once it shows a
+    -- few main-stat points, fully too when there's no guess (an unknown class).
+    -- With a spec chosen, the talents lead and the gear only leans (up to
+    -- 40%): what's worn may be from before the spec.
+    local trust = learned and (guess and math.min(1, total / LEARN_FROM) or 1) or 0
+    if spec then trust = math.min(trust, 0.4) end
+    local weights = { STAMINA = STAMINA_WEIGHT }
+    for _, stat in ipairs(MAIN) do
+        local fromGuess = guess and (guess[stat] or 0) or 0.5
+        weights[stat] = (1 - trust) * fromGuess + trust * (learned and learned[stat] or 0)
+    end
+    weights.SPIRIT = (spec and spec.role == "HEALER" and 0.8 or 0.6) * weights.INTELLECT   -- spirit goes with mana
+    weights.armor = ARMOR_WEIGHT
+    if spec and spec.role == "TANK" then
+        weights.STAMINA, weights.armor = 1, ARMOR_WEIGHT * 2
+    end
+    weights.physical = math.max(weights.STRENGTH, weights.AGILITY) >= weights.INTELLECT
+    weights.spec = spec
+    weights.from = spec and "spec" or trust >= 1 and "gear" or trust > 0 and "both" or guess and "class" or "none"
+    return weights
+end
+
+-- How much an item is worth to this character. `slot` picks how much weapon
+-- damage counts: a lot for a fighter's weapons, a fair amount for anyone's
+-- ranged slot (a wand for a caster), a little for a caster's melee weapon.
+function ns.StatScore(stats, weights, equipLoc)
     if not stats then return nil end
-    local _, class = UnitClass and UnitClass("player")
-    local weights = WEIGHTS[class] or { STRENGTH = 0.5, AGILITY = 0.5, INTELLECT = 0.5, STAMINA = 0.6, SPIRIT = 0.3 }
-    local score = (stats.armor or 0) * ARMOR_WEIGHT + (stats.other or 0) * OTHER_WEIGHT
-    for stat in pairs(STAT_WORDS) do score = score + (stats[stat] or 0) * (weights[stat] or 0) end
-    return score
+    weights = weights or ns.StatWeights()
+    local score = (stats.armor or 0) * (weights.armor or ARMOR_WEIGHT) + (stats.other or 0) * OTHER_WEIGHT
+    for _, stat in ipairs(STAT_ORDER) do score = score + (stats[stat] or 0) * (weights[stat] or 0) end
+    local ranged = equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT" or equipLoc == "INVTYPE_THROWN"
+    local dpsWeight = ranged and (weights.physical and 1.5 or 1) or (weights.physical and 2 or 0.2)
+    return score + (stats.dps or 0) * dpsWeight
+end
+
+local function Sum(a, b)
+    local total = {}
+    for _, item in ipairs({ a, b }) do
+        for key, amount in pairs(item or {}) do total[key] = (total[key] or 0) + amount end
+    end
+    return total
 end
 
 -- The difference in plain words: "+12 armor, +2 Strength, -1 Spirit".
 local function Difference(new, old)
-    old = old or { armor = 0 }
+    old = old or {}
     local parts = {}
+    local dps = (new.dps or 0) - (old.dps or 0)
+    if math.abs(dps) >= 0.05 then parts[#parts + 1] = ("%+.1f damage per second"):format(dps) end
     local armor = (new.armor or 0) - (old.armor or 0)
     if armor ~= 0 then parts[#parts + 1] = ("%+d armor"):format(armor) end
-    for _, stat in ipairs({ "STRENGTH", "AGILITY", "STAMINA", "INTELLECT", "SPIRIT" }) do
+    for _, stat in ipairs(STAT_ORDER) do
         local change = (new[stat] or 0) - (old[stat] or 0)
         if change ~= 0 then parts[#parts + 1] = ("%+d %s"):format(change, STAT_WORDS[stat]) end
     end
     return table.concat(parts, ", ")
 end
 
--- What you have on in the slots a piece of gear could go: the weaker one
--- (for rings, trinkets, one-hand weapons), as { link, level, stats, score },
--- or "empty" when a slot is free.
-local function Worn(equipLoc)
+local function WornItem(slot)
+    local ok, link = pcall(GetInventoryItemLink, "player", slot)
+    if not ok or not Usable(link) or not link then return nil end
+    local info = ItemInfo(link)
+    return { link = link, name = info and info.name, level = info and tonumber(info.level),
+        equipLoc = info and info.equipLoc, stats = ns.ItemStats(link) }
+end
+
+-- What a piece of gear would replace, as { name, level, stats }, or
+-- "empty" when that place is free. Rings and trinkets: the weaker of the
+-- two. A two-hander replaces both hands. A one-hander goes against the off
+-- hand too only for a character that can wear two, and against a two-hander
+-- when one is worn.
+local function Worn(equipLoc, weights)
     local slots = SLOTS[equipLoc]
     if not slots then return nil end
-    local weakest
+    local main = WornItem(16)
+    if equipLoc == "INVTYPE_2HWEAPON" then
+        local off = WornItem(17)
+        if not main and not off then return "empty" end
+        local name = main and main.name or off.name
+        if main and off then name = main.name .. " and " .. off.name end
+        return { name = name, level = main and main.level or off.level,
+            stats = (main or off).stats and Sum(main and main.stats, off and off.stats) or nil }
+    end
+    if main and main.equipLoc == "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17) then return main end
+    if equipLoc == "INVTYPE_WEAPON" then
+        local canTwo = CanDualWield and select(2, pcall(CanDualWield)) == true
+        if not canTwo then slots = { 16 } end
+    end
+    local weakest, weakestScore
     for _, slot in ipairs(slots) do
-        local ok, link = pcall(GetInventoryItemLink, "player", slot)
-        if not ok or not Usable(link) or not link then return "empty" end
-        local info = ItemInfo(link)
-        local stats = ns.ItemStats(link)
-        local worn = { link = link, name = info and info.name, level = info and tonumber(info.level),
-            stats = stats, score = ns.StatScore(stats) }
-        local key = worn.score or worn.level or 0
-        if not weakest or key < (weakest.score or weakest.level or 0) then weakest = worn end
+        local worn = WornItem(slot)
+        if not worn then return "empty" end
+        local score = ns.StatScore(worn.stats, weights, equipLoc) or worn.level or 0
+        if not weakest or score < weakestScore then weakest, weakestScore = worn, score end
     end
     return weakest
 end
 
 -- Is `link` (item level `level`) an upgrade over what's worn? Returns the
--- verdict and the reason in words.
-function ns.JudgeUpgrade(link, level, equipLoc)
-    local worn = Worn(equipLoc)
+-- verdict, the reason in words, and whether the place was empty.
+function ns.JudgeUpgrade(link, level, equipLoc, weights)
+    weights = weights or ns.StatWeights()
+    local worn = Worn(equipLoc, weights)
     if not worn then return false end
     local stats = ns.ItemStats(link)
-    local score = ns.StatScore(stats)
     if worn == "empty" then
         local what = stats and Difference(stats) or ""
         return true, "nothing worn there" .. (what ~= "" and (": " .. what) or ""), true
     end
-    if score and worn.score and (score > 0 or worn.score > 0) then
+    local score = ns.StatScore(stats, weights, equipLoc)
+    local wornScore = ns.StatScore(worn.stats, weights, equipLoc)
+    if score and wornScore and (score > 0 or wornScore > 0) then
         local what = Difference(stats, worn.stats)
-        if score > worn.score + 0.05 then
+        if score > wornScore + 0.05 then
             return true, ("over your %s: %s"):format(worn.name or "item", what ~= "" and what or "better stats")
         end
         return false, ("not better than your %s%s"):format(worn.name or "item", what ~= "" and (" (" .. what .. ")") or "")
@@ -216,12 +403,20 @@ function ns.JudgeUpgrade(link, level, equipLoc)
     return false
 end
 
+-- "Rewards for your Protection Warrior: " (or just the class before a spec).
+function ns.JudgedFor()
+    local className = UnitClass and UnitClass("player")
+    local spec = ns.PlayedSpec()
+    if type(className) ~= "string" or not Usable(className) then return "Rewards: " end
+    return "Rewards for your " .. (spec and spec.name and (spec.name .. " ") or "") .. className .. ": "
+end
+
 -- Every choice weighed: { index, name, count, value, upgrade, why }.
 -- Returns nil while the game hasn't loaded an item's details yet.
 function ns.WeighRewards()
     local count = GetNumQuestChoices and GetNumQuestChoices() or 0
     if not Usable(count) or count < 2 then return {} end
-    local list = {}
+    local list, weights = {}, nil
     for index = 1, count do
         local okLink, link = pcall(GetQuestItemLink, "choice", index)
         link = okLink and Usable(link) and link or nil
@@ -236,7 +431,8 @@ function ns.WeighRewards()
         local choice = { index = index, name = (okInfo and Usable(name) and name) or info.name, count = amount,
             value = each * amount, fromAuction = auction ~= nil and auction * (1 - AH_CUT) >= (tonumber(info.sell) or 0) }
         if usable ~= false and SLOTS[info.equipLoc] then
-            local upgrade, why, empty = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc)
+            weights = weights or ns.StatWeights()
+            local upgrade, why, empty = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weights)
             choice.upgrade, choice.why, choice.empty = upgrade, why, empty
         end
         list[#list + 1] = choice
@@ -336,7 +532,7 @@ function ns.ShowRewardHelp()
         said[#said + 1] = ("Worth most: %s (%s %s)"):format(best.name, best.fromAuction and "about" or "sells for",
             Money(best.value) .. (best.fromAuction and " at the auction house" or ""))
     end
-    if #said > 0 then ns.Print("Rewards: " .. table.concat(said, ". ") .. ". You choose (on the icons: |cff50d050+|r upgrade, coin worth most).") end
+    if #said > 0 then ns.Print(ns.JudgedFor() .. table.concat(said, ". ") .. ". You choose (on the icons: |cff50d050+|r upgrade, coin worth most).") end
     return list
 end
 

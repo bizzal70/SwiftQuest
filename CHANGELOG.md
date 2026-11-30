@@ -1,5 +1,11 @@
 # SwiftQuest
 
+## 0.7.4
+
+- **Your spec and talents count:** the talent tree with the most points (or the specialization the game reports) sets what the character wants: a Holy paladin's upgrade is Intellect, a Retribution one's Strength. Tanks (Protection, a reported tank spec) value Stamina and armor more, healers Spirit. The chat line says who it judged for: "Rewards for your Holy Paladin: ...". Before talents, the class and the gear worn decide.
+- **Upgrades judged the same way for every class:** what a stat is worth now comes from the gear the character has on (wearing Strength, it wants Strength; wearing Intellect, it wants Intellect), so any class, spec or unusual build is judged by what it actually uses. The class is only a first guess while a character is still in starting gear.
+- **Weapons:** damage per second counts (a lot for a fighter, less for a caster, a fair amount in the ranged slot, where a caster's wand goes). A two-hander is weighed against the weapon and shield or off-hand you'd take off, and an empty off hand only counts as free for a character that can wear two weapons.
+
 ## 0.7.3
 
 - **Upgrades judged on what the item does for you:** the reward helper used to call anything with a higher item level an upgrade, so cloth with Intellect could be marked for a warrior over the mail it wears. Now it weighs armor plus the stats your class uses (Strength and Stamina for a warrior, Intellect and Spirit for a mage, and so on) against what you have on in that slot. The tooltip and the chat line say why: "over your Wrist Wraps: +1 armor, +1 Intellect", or "nothing worn there". Item level only decides when the game gives no stats.

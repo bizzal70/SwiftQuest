@@ -154,3 +154,121 @@ do
     check(stats.armor == 23 and stats.STRENGTH == 1, "armor missing from the stats is read from the tooltip")
     C_Item.GetItemStats, C_TooltipInfo = nil, nil
 end
+
+-- 0.7.4: the same judging for every class, learned from the gear worn.
+do
+    ns.db.rewardHelper = true
+    local STATS = {}
+    C_Item.GetItemStats = function(link) return STATS[tonumber(tostring(link):match("item:(%d+)"))] end
+    local function Item(id, name, equipLoc, stats, level)
+        ITEMS[id] = { name = name, level = level or 10, equipLoc = equipLoc, sell = 10 }
+        STATS[id] = stats
+    end
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    -- A class SwiftQuest has no guess for, wearing Intellect gear: Intellect is what it wants.
+    UnitClass = function() return "Mystic", "MYSTIC" end
+    Item(401, "Silk Hood", "INVTYPE_HEAD", { RESISTANCE0_NAME = 5, ITEM_MOD_INTELLECT_SHORT = 4 })
+    Item(402, "Stitched Gloves", "INVTYPE_HAND", { RESISTANCE0_NAME = 4, ITEM_MOD_INTELLECT_SHORT = 1 })
+    Item(403, "Brawler's Gloves", "INVTYPE_HAND", { RESISTANCE0_NAME = 6, ITEM_MOD_STRENGTH_SHORT = 3 })
+    Item(404, "Sage's Gloves", "INVTYPE_HAND", { RESISTANCE0_NAME = 4, ITEM_MOD_INTELLECT_SHORT = 3 })
+    WORN[1], WORN[10] = 401, 402
+    local w = ns.StatWeights()
+    check(w.from == "gear" and w.INTELLECT == 1 and w.STRENGTH == 0, "an unknown class's weights come from its gear: Intellect")
+    CHOICES = { { 403, 1 }, { 404, 1 } }
+    local list = ns.WeighRewards()
+    check(not list[1].upgrade and list[2].upgrade, "so Strength gloves aren't an upgrade for it and Intellect ones are")
+    -- A warrior that wears Intellect (a healer build) is judged by what it wears, not its class.
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    list = ns.WeighRewards()
+    check(not list[1].upgrade and list[2].upgrade, "a warrior dressed in Intellect is judged by its gear, not its class")
+    -- In starting gear (no main stats worn), the class is the guess.
+    Item(405, "Worn Hood", "INVTYPE_HEAD", { RESISTANCE0_NAME = 3 })
+    Item(406, "Worn Gloves", "INVTYPE_HAND", { RESISTANCE0_NAME = 2 })
+    WORN[1], WORN[10] = 405, 406
+    check(ns.StatWeights().from == "class", "in starting gear, the class is the first guess")
+    list = ns.WeighRewards()
+    check(list[1].upgrade and list[1].why:find("+3 Strength", 1, true), "so a fresh warrior wants Strength: " .. list[1].why)
+    -- Weapons: damage per second counts for a fighter.
+    Item(410, "Rusty Sword", "INVTYPE_WEAPON", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 3.0 })
+    Item(411, "Keen Axe", "INVTYPE_WEAPON", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 5.5 })
+    Item(412, "Dull Mace", "INVTYPE_WEAPON", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 2.0, ITEM_MOD_STAMINA_SHORT = 1 })
+    WORN[16] = 410
+    CanDualWield = function() return false end
+    CHOICES = { { 411, 1 }, { 412, 1 } }
+    list = ns.WeighRewards()
+    check(list[1].upgrade and list[1].why:find("+2.5 damage per second", 1, true) and not list[2].upgrade,
+        "a faster-hitting weapon is an upgrade, a slower one with a point of Stamina isn't: " .. list[1].why)
+    check(not list[1].empty, "an empty off hand doesn't count for a character that can't wear two")
+    CanDualWield = function() return true end
+    list = ns.WeighRewards()
+    check(list[2].upgrade and list[2].empty, "but one that can wear two has a free hand for it")
+    -- A two-hander goes against both hands.
+    CanDualWield = nil
+    Item(413, "Buckler", "INVTYPE_SHIELD", { RESISTANCE0_NAME = 30, ITEM_MOD_STAMINA_SHORT = 2 })
+    Item(414, "Greatsword", "INVTYPE_2HWEAPON", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 6.0 })
+    Item(415, "Big Stick", "INVTYPE_2HWEAPON", { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 3.5 })
+    WORN[17] = 413
+    CHOICES = { { 414, 1 }, { 415, 1 } }
+    list = ns.WeighRewards()
+    check(list[1].why:find("Rusty Sword and Buckler", 1, true) and list[1].upgrade and not list[2].upgrade,
+        "a two-hander is weighed against the weapon and shield together: " .. list[1].why .. " / " .. list[2].why)
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    C_Item.GetItemStats = nil
+end
+
+-- 0.7.4: the spec chosen in the talents leads.
+do
+    ns.db.rewardHelper = true
+    local STATS = {}
+    C_Item.GetItemStats = function(link) return STATS[tonumber(tostring(link):match("item:(%d+)"))] end
+    local function Item(id, name, equipLoc, stats)
+        ITEMS[id] = { name = name, level = 10, equipLoc = equipLoc, sell = 10 }
+        STATS[id] = stats
+    end
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    UnitClass = function() return "Paladin", "PALADIN" end
+    local POINTS = { 0, 0, 0 }
+    GetNumTalentTabs = function() return 3 end
+    GetTalentTabInfo = function(tab) return ({ "Holy", "Protection", "Retribution" })[tab], "icon", POINTS[tab] end
+    Item(501, "Plain Gloves", "INVTYPE_HAND", { RESISTANCE0_NAME = 10 })
+    Item(502, "Gauntlets of Might", "INVTYPE_HAND", { RESISTANCE0_NAME = 10, ITEM_MOD_STRENGTH_SHORT = 3 })
+    Item(503, "Gloves of the Faithful", "INVTYPE_HAND", { RESISTANCE0_NAME = 10, ITEM_MOD_INTELLECT_SHORT = 3 })
+    WORN[10] = 501
+    CHOICES = { { 502, 1 }, { 503, 1 } }
+    check(ns.PlayedSpec() == nil, "no talents yet: no spec")
+    POINTS = { 11, 2, 0 }
+    local spec = ns.PlayedSpec()
+    check(spec and spec.name == "Holy" and spec.role == "HEALER", "most points in Holy: a Holy paladin")
+    local list = ns.WeighRewards()
+    check(list[2].upgrade and list[2].why:find("+3 Intellect", 1, true) and not list[1].upgrade,
+        "a Holy paladin's upgrade is the Intellect, not the Strength")
+    ns.ShowRewardHelp()
+    check(PRINTED[#PRINTED]:find("Rewards for your Holy Paladin:", 1, true), "and chat says who it judged for: " .. PRINTED[#PRINTED])
+    POINTS = { 0, 2, 11 }
+    list = ns.WeighRewards()
+    check(list[1].upgrade and not list[2].upgrade, "respecced to Retribution: now the Strength")
+    -- A tank values Stamina and armor over a little damage stat.
+    POINTS = { 0, 11, 2 }
+    Item(504, "Sturdy Gauntlets", "INVTYPE_HAND", { RESISTANCE0_NAME = 30, ITEM_MOD_STAMINA_SHORT = 2 })
+    Item(505, "Sharp Gauntlets", "INVTYPE_HAND", { RESISTANCE0_NAME = 10, ITEM_MOD_STRENGTH_SHORT = 4 })
+    Item(506, "Tank Gloves Worn", "INVTYPE_HAND", { RESISTANCE0_NAME = 12, ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_STAMINA_SHORT = 1 })
+    WORN[10] = 506
+    local tank = ns.StatWeights()
+    check(tank.STAMINA == 1 and tank.armor > 0.1, "Protection: Stamina and armor count for more")
+    check(ns.StatScore(ns.ItemStats("item:504"), tank) > ns.StatScore(ns.ItemStats("item:505"), tank), "so the sturdier gloves beat the sharper ones for a tank: " .. ns.StatScore(ns.ItemStats("item:504"), tank) .. " vs " .. ns.StatScore(ns.ItemStats("item:505"), tank) .. " str " .. tank.STRENGTH .. " sta " .. tank.STAMINA .. " armor " .. tank.armor)
+    POINTS = { 0, 2, 11 }
+    local dps = ns.StatWeights()
+    check(ns.StatScore(ns.ItemStats("item:505"), dps) > ns.StatScore(ns.ItemStats("item:504"), dps), "and the other way round for Retribution")
+    -- Tied trees: no spec claimed.
+    POINTS = { 5, 5, 0 }
+    check(ns.PlayedSpec() == nil, "points tied between two trees: no spec is claimed")
+    -- A client that reports a specialization (with its primary stat) is believed.
+    GetSpecialization = function() return 1 end
+    GetSpecializationInfo = function() return 250, "Blood", "", "icon", "TANK", 1 end
+    spec = ns.PlayedSpec()
+    check(spec.name == "Blood" and spec.role == "TANK" and spec.main.STRENGTH == 1 and spec.how == "spec",
+        "a specialization the game reports, with its main stat and role, is used as is")
+    GetSpecialization, GetSpecializationInfo, GetNumTalentTabs, GetTalentTabInfo = nil, nil, nil, nil
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    C_Item.GetItemStats = nil
+end
