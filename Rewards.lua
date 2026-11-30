@@ -198,7 +198,7 @@ events:SetScript("OnEvent", function(_, event)
         waiting = false
         ClearTags()
     elseif event == "QUEST_COMPLETE" or (event == "GET_ITEM_INFO_RECEIVED" and waiting) then
-        local ok, result = pcall(ns.ShowRewardHelp)
+        local ok, result = ns.Try("ShowRewardHelp", ns.ShowRewardHelp)
         -- An item's details still loading: try again when the game has them.
         waiting = ok and result == nil
     end

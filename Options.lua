@@ -190,4 +190,4 @@ local function RegisterSettings()
     local category = Settings.RegisterCanvasLayoutCategory(panel, "SwiftQuest")
     Settings.RegisterAddOnCategory(category)
 end
-pcall(RegisterSettings)
+ns.Try("RegisterSettings", RegisterSettings)
