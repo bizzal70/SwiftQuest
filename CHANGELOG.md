@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.8.0
+
+- **Upgrades everywhere, not just quest rewards:** hover any piece of gear (in your bags, the bank, a link) and its tooltip says "+ Upgrade? over your Flimsy Chain Bracers: +14 armor" when it would be one for the character you're playing, judged the same way as rewards (your spec, talents and the gear you have on). Gear you can't wear (wrong armor type, class or level) is never marked. With JunkMate, upgrades in your bags and bank get the same green **+** as on the reward window.
+
 ## 0.7.5
 
 - **The reward line reads plainly:** "Worth most" only ever meant the price a vendor (or the auction house) pays, so it's now called that. The line puts the upgrade first and selling as a choice of its own, with every reward's price side by side: "Graystone Bracers looks like an upgrade (over your Flimsy Chain Bracers: +14 armor). If you'd rather sell one, Gardening Gloves sells for the most (23c; Graystone Bracers 15c)." When none is better than what you wear it says so, and when they all sell for the same, no coin is shown.

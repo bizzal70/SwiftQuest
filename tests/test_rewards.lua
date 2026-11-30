@@ -310,3 +310,45 @@ do
     for slot in pairs(WORN) do WORN[slot] = nil end
     C_Item.GetItemStats = nil
 end
+
+-- 0.8.0: any item, for the bags, bank and tooltips.
+do
+    ns.db.rewardHelper = true
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    local STATS = { [701] = { RESISTANCE0_NAME = 20 }, [702] = { RESISTANCE0_NAME = 6 }, [703] = { RESISTANCE0_NAME = 40 } }
+    C_Item.GetItemStats = function(link) return STATS[tonumber(tostring(link):match("item:(%d+)"))] end
+    ITEMS[701] = { name = "Graystone Bracers", level = 8, equipLoc = "INVTYPE_WRIST", sell = 15 }
+    ITEMS[702] = { name = "Flimsy Chain Bracers", level = 3, equipLoc = "INVTYPE_WRIST", sell = 1 }
+    ITEMS[703] = { name = "Heavy Plate Bracers", level = 20, equipLoc = "INVTYPE_WRIST", sell = 50 }
+    ITEMS[704] = { name = "Linen Cloth", level = 5, equipLoc = "", sell = 1 }
+    WORN[9] = 702
+    local RED = {}
+    C_TooltipInfo = { GetHyperlink = function(link)
+        local id = tonumber(tostring(link):match("item:(%d+)"))
+        return { lines = { { leftText = "x" }, RED[id] and { leftText = "Plate", rightColor = { r = 1, g = 0.13, b = 0.13 } } or { leftText = "y" } } }
+    end }
+    ns.ForgetVerdicts()
+    local up, why = SwiftQuest_IsUpgrade("item:701")
+    check(up == true and why == "over your Flimsy Chain Bracers: +14 armor", "an item in the bags is judged the same way: " .. tostring(why))
+    check(SwiftQuest_IsUpgrade("item:702") == false, "what's worn isn't an upgrade over itself")
+    check(SwiftQuest_IsUpgrade("item:704") == nil, "something that isn't gear has no verdict")
+    RED[703] = true
+    check(SwiftQuest_IsUpgrade("item:703") == false, "gear the character can't wear (a red line on its tooltip) is never an upgrade")
+    -- Tooltip line.
+    local lines = {}
+    local tip = { GetItem = function() return "Graystone Bracers", "item:701" end, AddLine = function(_, text) lines[#lines + 1] = text end }
+    ns.AddUpgradeLine(tip)
+    check(lines[1] and lines[1]:find("Upgrade?", 1, true) and lines[1]:find("+14 armor", 1, true), "the item's tooltip says so: " .. tostring(lines[1]))
+    lines = {}
+    tip.GetItem = function() return "x", "item:702" end
+    ns.AddUpgradeLine(tip)
+    check(#lines == 0, "and says nothing for an item that isn't an upgrade")
+    -- New gear on: the verdicts are worked out again.
+    WORN[9] = 701
+    Fire("PLAYER_EQUIPMENT_CHANGED")
+    check(SwiftQuest_IsUpgrade("item:701") == false, "once it's worn, the bracers are no longer an upgrade")
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    C_Item.GetItemStats, C_TooltipInfo = nil, nil
+    ns.ForgetVerdicts()
+end

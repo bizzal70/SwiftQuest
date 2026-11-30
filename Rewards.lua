@@ -411,6 +411,85 @@ function ns.JudgedFor()
     return "Rewards for your " .. (spec and spec.name and (spec.name .. " ") or "") .. className .. ": "
 end
 
+----------------------------------------------------------------------------
+-- Any item, not just quest rewards: the same judgement for the bags and
+-- bank (JunkMate draws a + on those slots) and for item tooltips.
+----------------------------------------------------------------------------
+
+-- Whether this character can wear the item now: the game colours a line of
+-- its tooltip red for the wrong armor or weapon type, class or level.
+local function Wearable(link)
+    if C_Item and C_Item.IsEquippableItem then
+        local ok, yes = pcall(C_Item.IsEquippableItem, link)
+        if ok and yes == false then return false end
+    end
+    if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return true end
+    local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+    if not ok or type(data) ~= "table" then return true end
+    local function Red(color)
+        return type(color) == "table" and type(color.r) == "number" and color.r > 0.9 and (color.g or 1) < 0.25 and (color.b or 1) < 0.25
+    end
+    for _, line in ipairs(data.lines or {}) do
+        if type(line) == "table" and (Red(line.leftColor) or Red(line.rightColor)) then return false end
+    end
+    return true
+end
+
+local verdicts, weightsNow = {}, nil     -- link -> { upgrade, why }; cleared when gear or talents change
+function ns.ForgetVerdicts() verdicts, weightsNow = {}, nil end
+
+-- Is this item an upgrade for the character being played? Returns
+-- upgrade (true/false; nil for something that isn't gear) and why.
+function ns.IsUpgrade(link)
+    if type(link) ~= "string" or not Usable(link) then return nil end
+    local known = verdicts[link]
+    if known then return known[1], known[2] end
+    local info = ItemInfo(link)
+    if not info then return nil end                       -- not loaded yet: asked again later
+    if not SLOTS[info.equipLoc] then verdicts[link] = { nil }; return nil end
+    local upgrade, why = false, nil
+    if Wearable(link) then
+        weightsNow = weightsNow or ns.StatWeights()
+        upgrade, why = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weightsNow)
+        upgrade = upgrade and true or false
+    end
+    verdicts[link] = { upgrade, why }
+    return upgrade, why
+end
+
+-- For other addons (JunkMate's bag and bank marks): upgrade, why.
+function SwiftQuest_IsUpgrade(link)
+    local ok, upgrade, why = pcall(ns.IsUpgrade, link)
+    if ok then return upgrade, why end
+end
+
+do
+    local watch = CreateFrame("Frame")
+    for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
+            "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+        pcall(watch.RegisterEvent, watch, event)
+    end
+    watch:SetScript("OnEvent", function() ns.ForgetVerdicts() end)
+end
+
+-- The verdict on item tooltips: "+ Upgrade? over your Flimsy Chain Bracers: +14 armor".
+local function AddUpgradeLine(tooltip)
+    if not (ns.db and ns.db.rewardHelper and ns.db.upgradeTooltip ~= false) then return end
+    if not (tooltip and tooltip.GetItem) then return end
+    local _, link = tooltip:GetItem()
+    local upgrade, why = ns.IsUpgrade(link)
+    if upgrade then
+        tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (why or ""), 1, 1, 1, true)
+    end
+end
+ns.AddUpgradeLine = AddUpgradeLine
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
+        and Enum.TooltipDataType.Item then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+        if tooltip == GameTooltip then ns.Try("UpgradeTooltip", AddUpgradeLine, tooltip) end
+    end)
+end
+
 -- Every choice weighed: { index, name, count, value, upgrade, why }.
 -- Returns nil while the game hasn't loaded an item's details yet.
 function ns.WeighRewards()
