@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.7.3
+
+- **Upgrades judged on what the item does for you:** the reward helper used to call anything with a higher item level an upgrade, so cloth with Intellect could be marked for a warrior over the mail it wears. Now it weighs armor plus the stats your class uses (Strength and Stamina for a warrior, Intellect and Spirit for a mage, and so on) against what you have on in that slot. The tooltip and the chat line say why: "over your Wrist Wraps: +1 armor, +1 Intellect", or "nothing worn there". Item level only decides when the game gives no stats.
+
 ## 0.7.2
 
 - **Reward marks no longer cover the item names:** "Upgrade?" and "Worth most" were written across the reward buttons, which are narrow on a handheld, so they ran over the names. Now each choice gets a small badge on its icon (a green **+** for a likely upgrade, a gold **coin** for the one worth most), and the words, with the item levels, are in the item's tooltip. The line in chat says what the badges mean.
