@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.8.1
+
+- A quest reward's tooltip no longer shows "+ Upgrade?" twice (the line for all items and the one for rewards both added it). Each line now goes on a tooltip once.
+
 ## 0.8.0
 
 - **Upgrades everywhere, not just quest rewards:** hover any piece of gear (in your bags, the bank, a link) and its tooltip says "+ Upgrade? over your Flimsy Chain Bracers: +14 armor" when it would be one for the character you're playing, judged the same way as rewards (your spec, talents and the gear you have on). Gear you can't wear (wrong armor type, class or level) is never marked. With JunkMate, upgrades in your bags and bank get the same green **+** as on the reward window.

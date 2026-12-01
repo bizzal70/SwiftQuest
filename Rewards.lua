@@ -472,13 +472,29 @@ do
     watch:SetScript("OnEvent", function() ns.ForgetVerdicts() end)
 end
 
+-- Whether the tooltip already has a line containing this text: a quest
+-- reward's tooltip gets both the item hook and the reward hook, so each
+-- line is added once only.
+local function HasLine(tooltip, text)
+    local name = tooltip and tooltip.GetName and tooltip:GetName()
+    local count = tooltip and tooltip.NumLines and tooltip:NumLines()
+    if not (name and type(count) == "number") then return false end
+    for i = 1, count do
+        local line = _G[name .. "TextLeft" .. i]
+        local ok, shown = pcall(function() return line and line:GetText() end)
+        if ok and type(shown) == "string" and shown:find(text, 1, true) then return true end
+    end
+    return false
+end
+ns.TooltipHasLine = HasLine
+
 -- The verdict on item tooltips: "+ Upgrade? over your Flimsy Chain Bracers: +14 armor".
 local function AddUpgradeLine(tooltip)
     if not (ns.db and ns.db.rewardHelper and ns.db.upgradeTooltip ~= false) then return end
     if not (tooltip and tooltip.GetItem) then return end
     local _, link = tooltip:GetItem()
     local upgrade, why = ns.IsUpgrade(link)
-    if upgrade then
+    if upgrade and not HasLine(tooltip, "+ Upgrade?") then
         tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (why or ""), 1, 1, 1, true)
     end
 end
@@ -565,10 +581,10 @@ function ns.RewardMark(index) return marks[index] or "" end
 local function AddMarkToTooltip(tooltip, kind, index)
     if kind ~= "choice" or not marks[index] then return end
     local choice = ns.lastRewards and ns.lastRewards[index]
-    if choice and choice.upgrade then
+    if choice and choice.upgrade and not HasLine(tooltip, "+ Upgrade?") then
         tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (choice.why or ""), 1, 1, 1, true)
     end
-    if choice and choice.best then
+    if choice and choice.best and not HasLine(tooltip, "Sells for the most") then
         tooltip:AddLine("|cffffd100Sells for the most|r of these rewards, if you'd rather sell one: " .. (choice.sellText or ""), 1, 1, 1, true)
     end
     tooltip:Show()

@@ -352,3 +352,13 @@ do
     C_Item.GetItemStats, C_TooltipInfo = nil, nil
     ns.ForgetVerdicts()
 end
+
+-- A reward's tooltip gets the item hook and the reward hook: one upgrade line, not two.
+do
+    local lines = {}
+    local tip = { GetName = function() return "DedupTip" end, NumLines = function() return #lines end,
+        AddLine = function(_, text) lines[#lines + 1] = text; _G["DedupTipTextLeft" .. #lines] = { GetText = function() return text end } end }
+    tip:AddLine("|cff50d050+ Upgrade?|r over your boots")
+    check(ns.TooltipHasLine(tip, "+ Upgrade?") and not ns.TooltipHasLine(tip, "Sells for the most"), "a line already on the tooltip is seen")
+end
+
