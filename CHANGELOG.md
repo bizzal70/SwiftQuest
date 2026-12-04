@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.9.0
+
+- **The controller's D-pad moves through the window:** A presses, B closes, and the cursor goes where you look: Up and Down keep to the same column, Left and Right to the same row, and back the way you came returns you.
+
 ## 0.8.1
 
 - A quest reward's tooltip no longer shows "+ Upgrade?" twice (the line for all items and the one for rewards both added it). Each line now goes on a tooltip once.
