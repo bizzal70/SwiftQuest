@@ -348,6 +348,14 @@ do
     WORN[9] = 701
     Fire("PLAYER_EQUIPMENT_CHANGED")
     check(SwiftQuest_IsUpgrade("item:701") == false, "once it's worn, the bracers are no longer an upgrade")
+    SwiftQuest_IsUpgrade("item:703")
+    local looks = 0
+    local GetHyperlink = C_TooltipInfo.GetHyperlink
+    C_TooltipInfo.GetHyperlink = function(...) looks = looks + 1; return GetHyperlink(...) end
+    Fire("PLAYER_EQUIPMENT_CHANGED"); Fire("PLAYER_ENTERING_WORLD")
+    SwiftQuest_IsUpgrade("item:701"); SwiftQuest_IsUpgrade("item:703")
+    check(looks == 0, "a loading screen or gear event with the same gear on keeps the verdicts (no stall judging everything again)")
+    C_TooltipInfo.GetHyperlink = GetHyperlink
     for slot in pairs(WORN) do WORN[slot] = nil end
     C_Item.GetItemStats, C_TooltipInfo = nil, nil
     ns.ForgetVerdicts()

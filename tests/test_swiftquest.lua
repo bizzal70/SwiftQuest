@@ -86,6 +86,30 @@ SlashCmdList.SWIFTQUEST("repeatable")
 check(on("QUEST_GREETING") == "greeting open 2", "/swiftquest repeatable lets repeatable quests through")
 SlashCmdList.SWIFTQUEST("repeatable")
 
+-- A quest it opens but then has to leave (a group quest, one that costs
+-- money) is skipped in the list for a while: no loop on a controller.
+GetSuggestedGroupNum = function() return 3 end
+GOSSIP_ACTIVE, GOSSIP_AVAILABLE = {}, { { questID = 41 }, { questID = 42 } }
+check(on("GOSSIP_SHOW") == "gossip open 41", "a new quest is opened from the list")
+local said = #PRINTED
+check(on("QUEST_DETAIL") == "" and #PRINTED == said + 1 and PRINTED[#PRINTED]:find("left to you", 1, true), "a group quest isn't accepted, and it says it's left to you")
+GetSuggestedGroupNum = function() return 0 end
+check(on("GOSSIP_SHOW") == "gossip open 42", "talking again opens the next quest, not the same one")
+GOSSIP_AVAILABLE = { { questID = 41 } }
+check(on("GOSSIP_SHOW") == "", "with only that one left, the list is left to the player")
+NOW = NOW + 601
+check(on("GOSSIP_SHOW") == "gossip open 41", "after a while it tries it again")
+GOSSIP_AVAILABLE = {}
+GOSSIP_ACTIVE = { { questID = 51, isComplete = true } }
+COST = 5000
+check(on("GOSSIP_SHOW") == "gossip hand in 51" and on("QUEST_PROGRESS") == "", "a hand-in that costs money is opened but not paid")
+check(on("GOSSIP_SHOW") == "", "and isn't opened again each time you talk")
+COST = 0
+GOSSIP_ACTIVE = { { questID = 52, isComplete = true } }
+check(on("GOSSIP_SHOW") == "gossip hand in 52" and on("QUEST_PROGRESS") == "continue", "an ordinary hand-in carries on")
+GOSSIP_ACTIVE = {}
+GetSuggestedGroupNum = nil
+
 SHIFT = true
 check(on("QUEST_DETAIL") == "" and on("QUEST_PROGRESS") == "" and on("QUEST_COMPLETE") == "" and on("QUEST_GREETING") == "", "holding Shift leaves everything to the player")
 SHIFT = false

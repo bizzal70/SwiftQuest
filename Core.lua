@@ -212,11 +212,51 @@ end
 
 local handlers = {}
 
+-- Quests SwiftQuest opened from a list and then had to leave to you (a
+-- group quest, a hand-in that costs money...). They're skipped in the list
+-- for a while, so talking to the quest giver again shows you the list and
+-- the rest of what they have to say, instead of the same quest each time.
+-- Without this a controller player, who can't hold Shift, was stuck.
+local LEAVE_SECONDS = 600
+local leftToYou = {}       -- key -> GetTime() when it was left
+local opened = nil         -- { key, at } for the quest just opened from a list
+
+local function Now() return GetTime and GetTime() or 0 end
+
+local function LeftToYou(key)
+    local at = key and leftToYou[key]
+    if not at then return false end
+    if Now() - at > LEAVE_SECONDS then leftToYou[key] = nil; return false end
+    return true
+end
+
+local function Opening(key)
+    opened = key and { key = key, at = Now() } or nil
+end
+
+-- The quest window couldn't finish what the list started: leave it.
+local function LeaveIt(why)
+    if not opened or Now() - opened.at > 10 then return end
+    local key = opened.key
+    opened = nil
+    if LeftToYou(key) then return end
+    leftToYou[key] = Now()
+    local title = GetTitleText and GetTitleText()
+    ns.Print(("%s is left to you (%s). It won't open by itself again for a while, so you can pick what you want from the quest giver.")
+        :format(Usable(title) and title ~= "" and title or "This quest", why))
+end
+
+local function GreetingKey(kind, index, title)
+    if Usable(title) and type(title) == "string" and title ~= "" then return kind .. ":" .. title end
+end
+
 -- A conversation that lists quests among other things to say.
 function handlers.GOSSIP_SHOW()
     if ns.db.turnIn then
         for _, quest in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
-            if Usable(quest.isComplete) and quest.isComplete and Usable(quest.questID) then
+            if Usable(quest.isComplete) and quest.isComplete and Usable(quest.questID)
+                    and not LeftToYou("quest:" .. quest.questID) then
+                Opening("quest:" .. quest.questID)
                 C_GossipInfo.SelectActiveQuest(quest.questID)
                 return
             end
@@ -225,7 +265,9 @@ function handlers.GOSSIP_SHOW()
     if ns.db.accept and not ns.LogTooFull() then
         for _, quest in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
             local _, _, group = QuestKind(quest.questID)
-            if Usable(quest.questID) and Wanted(quest.isTrivial, quest.repeatable, group) then
+            if Usable(quest.questID) and Wanted(quest.isTrivial, quest.repeatable, group)
+                    and not LeftToYou("quest:" .. quest.questID) then
+                Opening("quest:" .. quest.questID)
                 C_GossipInfo.SelectAvailableQuest(quest.questID)
                 return
             end
@@ -238,8 +280,10 @@ function handlers.QUEST_GREETING()
     if ns.db.turnIn then
         local count = GetNumActiveQuests()
         for index = 1, (Usable(count) and count or 0) do
-            local _, isComplete = GetActiveTitle(index)
-            if Usable(isComplete) and isComplete then
+            local title, isComplete = GetActiveTitle(index)
+            local key = GreetingKey("done", index, title)
+            if Usable(isComplete) and isComplete and not LeftToYou(key) then
+                Opening(key)
                 SelectActiveQuest(index)
                 return
             end
@@ -249,7 +293,9 @@ function handlers.QUEST_GREETING()
         local count = GetNumAvailableQuests()
         for index = 1, (Usable(count) and count or 0) do
             local isTrivial, _, isRepeatable = GetAvailableQuestInfo(index)
-            if Wanted(isTrivial, isRepeatable) then
+            local key = GreetingKey("new", index, GetAvailableTitle and GetAvailableTitle(index))
+            if Wanted(isTrivial, isRepeatable) and not LeftToYou(key) then
+                Opening(key)
                 SelectAvailableQuest(index)
                 return
             end
@@ -263,6 +309,7 @@ function handlers.QUEST_DETAIL()
     local alreadyAccepted = QuestGetAutoAccept()
     if Usable(alreadyAccepted) and alreadyAccepted then
         -- The game has taken the quest already and only wants it acknowledged.
+        opened = nil
         AcknowledgeAutoAcceptQuest()
         return
     end
@@ -274,8 +321,12 @@ function handlers.QUEST_DETAIL()
         local size = GetSuggestedGroupNum()
         if Usable(size) and type(size) == "number" and size > 1 then group = true end
     end
-    if not Wanted(trivial, repeatable, group) then return end
+    if not Wanted(trivial, repeatable, group) then
+        LeaveIt(group and "it's meant for a group" or "it's one you asked SwiftQuest to leave")
+        return
+    end
     if ns.LogTooFull() then return end
+    opened = nil
     AcceptQuest()
 end
 
@@ -283,9 +334,16 @@ end
 function handlers.QUEST_PROGRESS()
     if not ns.db.turnIn then return end
     local completable = IsQuestCompletable()
-    if not Usable(completable) or not completable then return end
+    if not Usable(completable) or not completable then
+        LeaveIt("it isn't finished yet")
+        return
+    end
     local cost = GetQuestMoneyToGet()
-    if Usable(cost) and cost > 0 then return end
+    if Usable(cost) and cost > 0 then
+        LeaveIt("handing it in costs money")
+        return
+    end
+    opened = nil
     CompleteQuest()
 end
 

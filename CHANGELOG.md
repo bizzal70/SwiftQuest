@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.9.2
+
+- **No more getting stuck on one quest:** when SwiftQuest opened a quest it then had to leave to you (one meant for a group, or a hand-in that costs money), talking to the quest giver again opened that same quest every time, and with a controller there was no way to reach their other quests. Now it says the quest is left to you and skips it for ten minutes, so you see the full list.
+- **Smoother after a loading screen or a gear swap:** the upgrade verdicts (the + on JunkMate's bag slots and the tooltip line) are only worked out again when what you're wearing has really changed, instead of after every loading screen, which caused a stall the next time your bags were drawn. Errors from other addons cost less.
+
 ## 0.9.1
 
 - **The button on the game's Settings page closes that window cleanly.** It now presses the Settings window's own Close button, as you would, instead of closing it from the addon. Closing it from an addon could leave the controller stuck afterwards.

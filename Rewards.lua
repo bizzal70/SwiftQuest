@@ -438,10 +438,47 @@ end
 local verdicts, weightsNow = {}, nil     -- link -> { upgrade, why }; cleared when gear or talents change
 function ns.ForgetVerdicts() verdicts, weightsNow = {}, nil end
 
+-- What's worn and the level, as one string: the verdicts hold while it
+-- stays the same.
+local function WornNow()
+    local parts = { UnitLevel and tostring(UnitLevel("player")) or "" }
+    if GetInventoryItemLink then
+        for slot = 1, 19 do
+            local link = GetInventoryItemLink("player", slot)
+            parts[#parts + 1] = Usable(link) and tostring(link) or ""
+        end
+    end
+    return table.concat(parts, "|")
+end
+
+-- Gear may have changed (an event said so): looked at on the next question,
+-- so a burst of events (a whole set swapped, a loading screen) costs one
+-- look, and the verdicts go only if what's worn really changed. Every
+-- verdict being worked out again at once is a stall JunkMate's bag marks
+-- would feel.
+local maybeChanged, wornWhenJudged = false, nil
+local function KeepOnlyNonGear()
+    local kept = {}
+    for link, verdict in pairs(verdicts) do
+        if verdict[1] == nil then kept[link] = verdict end
+    end
+    verdicts, weightsNow = kept, nil
+end
+local function CheckWorn()
+    if not maybeChanged then return end
+    maybeChanged = false
+    local worn = WornNow()
+    if worn ~= wornWhenJudged then
+        wornWhenJudged = worn
+        KeepOnlyNonGear()
+    end
+end
+
 -- Is this item an upgrade for the character being played? Returns
 -- upgrade (true/false; nil for something that isn't gear) and why.
 function ns.IsUpgrade(link)
     if type(link) ~= "string" or not Usable(link) then return nil end
+    CheckWorn()
     local known = verdicts[link]
     if known then return known[1], known[2] end
     local info = ItemInfo(link)
@@ -469,7 +506,14 @@ do
             "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_ENTERING_WORLD" }) do
         pcall(watch.RegisterEvent, watch, event)
     end
-    watch:SetScript("OnEvent", function() ns.ForgetVerdicts() end)
+    watch:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_LEVEL_UP" then
+            maybeChanged = true
+        else
+            -- Talents change which stats count: judge gear again (rare).
+            KeepOnlyNonGear()
+        end
+    end)
 end
 
 -- Whether the tooltip already has a line containing this text: a quest
