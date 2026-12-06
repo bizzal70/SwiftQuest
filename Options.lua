@@ -204,7 +204,9 @@ local function RegisterSettings()
     text:SetText("Accepts quests and hands them in as soon as you talk to the quest giver. It never picks a reward or pays gold.")
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
-    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    -- A secure button can't be anchored to a line of text (the game refuses
+    -- and the page is never listed): to the page, just below the text.
+    open:SetPoint("TOPLEFT", text:GetParent(), "TOPLEFT", 16, -58 - math.max(15, text.GetStringHeight and tonumber((text:GetStringHeight())) or 30))
     open:SetText("Open SwiftQuest's options")
     CloseSettingsThen(open, function()
         ns.ToggleOptions()
