@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.9.3
+
+- **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
+- **The shared controller fixes the other addons got on 4 Dec:** the game's yellow pointer is put away if it stays on screen after a window closes.
+
 ## 0.9.2
 
 - **No more getting stuck on one quest:** when SwiftQuest opened a quest it then had to leave to you (one meant for a group, or a hand-in that costs money), talking to the quest giver again opened that same quest every time, and with a controller there was no way to reach their other quests. Now it says the quest is left to you and skips it for ten minutes, so you see the full list.
