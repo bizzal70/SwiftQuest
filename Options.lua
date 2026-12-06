@@ -1,5 +1,28 @@
 local addonName, ns = ...
 
+-- A button on the game's Settings page that closes the Settings window and
+-- then does `after`. It presses the Settings window's own Close button as a
+-- secure click, so the close is the player's own, as if they had pressed it.
+-- Closing it from addon code (HideUIPanel) can leave the controller stuck.
+local function CloseSettingsThen(button, after)
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    local function Arm()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local close = SettingsPanel and SettingsPanel.CloseButton
+        button:SetAttribute("type", close and "click" or nil)
+        button:SetAttribute("clickbutton", close)
+    end
+    Arm()
+    button:HookScript("OnShow", Arm)
+    local last = -1
+    button:SetScript("PostClick", function(...)
+        local now = GetTime and GetTime() or 0
+        if now - last < 0.3 then return end
+        last = now
+        after(...)
+    end)
+end
+
 -- A small options window, drawn from plain colours so it needs no texture
 -- files. Everything here can also be set with /swiftquest.
 
@@ -179,12 +202,11 @@ local function RegisterSettings()
     text:SetWidth(520)
     text:SetJustifyH("LEFT")
     text:SetText("Accepts quests and hands them in as soon as you talk to the quest giver. It never picks a reward or pays gold.")
-    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
     open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
     open:SetText("Open SwiftQuest's options")
-    open:SetScript("OnClick", function()
-        if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
+    CloseSettingsThen(open, function()
         ns.ToggleOptions()
     end)
     local category = Settings.RegisterCanvasLayoutCategory(panel, "SwiftQuest")
