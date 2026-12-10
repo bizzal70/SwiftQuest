@@ -137,6 +137,27 @@ for index, key in ipairs({ "accept", "turnIn", "skipTrivial", "skipRepeatable" }
 end
 check(true, "each one switches its setting off and on")
 
+-- 0.10.x: the window fits its text (a bigger text size or a handheld's
+-- scaling): wider for a long row, taller for a hint that wraps more.
+do
+    local window = SwiftQuestOptions
+    window.SetWidth = function(self, w) self.__width = w end
+    window.SetHeight = function(self, h) self.__height = h end
+    check(ns.FitOptions() == 300 and window.__width == 328 and window.__height == 336,
+        "short lines: the window keeps its usual size")
+    rows[7].label.GetStringWidth = function() return 400 end
+    window.hint.GetStringHeight = function() return 60 end
+    local hintWidth
+    window.hint.SetWidth = function(_, w) hintWidth = w end
+    check(ns.FitOptions() == 434 and window.__width == 462 and hintWidth == 430,
+        "a long row widens the rows, the window and the hint: " .. tostring(window.__width))
+    check(window.__height == 372, "a hint on more lines makes the window taller: " .. tostring(window.__height))
+    rows[7].label.GetStringWidth = nil
+    window.hint.GetStringHeight = nil
+    window.hint.SetWidth = nil
+    ns.FitOptions()
+end
+
 -- 0.10.0: "Paused for this session" at the top, the same as the key.
 do
     local pause = rows[1]

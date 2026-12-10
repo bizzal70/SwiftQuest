@@ -1,5 +1,13 @@
 # SwiftQuest
 
+## 0.10.2
+
+- The Options window widens to fit its longest line and grows taller when the hint at the bottom wraps (a bigger text size or a handheld's scaling no longer runs text off the window).
+- With a controller, B closes the loot window again while one of SwiftQuest's windows is open (it used to close SwiftQuest's window and leave the loot up).
+- Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.
+- Under the hood: README refreshed: the options table has the quest-log room and reward-marking rows, the Controller section mentions the D-pad, and "More from this author" is up to date.
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.10.1
 
 - **Smoother on hover and at the reward window:** to say "Upgrade?", SwiftQuest compared each item with what you wear, and re-read your worn gear for every item (4-6 item tooltips built each time). It now reads your worn gear once and keeps it until you change gear, so each item costs one look of its own.
