@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.10.1
+
+- **Smoother on hover and at the reward window:** to say "Upgrade?", SwiftQuest compared each item with what you wear, and re-read your worn gear for every item (4-6 item tooltips built each time). It now reads your worn gear once and keeps it until you change gear, so each item costs one look of its own.
+
 ## 0.10.0
 
 - **"Paused for this session" in the options:** a row at the top that pauses or resumes SwiftQuest, the same as the Pause key and `/swiftquest pause`. Ticked while it's paused, so you can always see.

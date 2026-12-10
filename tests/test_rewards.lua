@@ -361,6 +361,63 @@ do
     ns.ForgetVerdicts()
 end
 
+-- 0.10.1: the worn gear is read once (until it changes), so each item judged
+-- costs one tooltip, not 4-6.
+do
+    ns.db.rewardHelper = true
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    -- Rings and a sword have no armor, so reading their stats means building their tooltip.
+    local STATS = {
+        [801] = { ITEM_MOD_STRENGTH_SHORT = 2 }, [802] = { ITEM_MOD_STAMINA_SHORT = 2 },
+        [803] = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 4 },
+        [811] = { ITEM_MOD_STRENGTH_SHORT = 5 }, [812] = { ITEM_MOD_STRENGTH_SHORT = 1 }, [813] = { ITEM_MOD_STRENGTH_SHORT = 6 },
+    }
+    C_Item.GetItemStats = function(link) return STATS[tonumber(tostring(link):match("item:(%d+)"))] end
+    ITEMS[801] = { name = "Worn Ring A", level = 10, equipLoc = "INVTYPE_FINGER", sell = 1 }
+    ITEMS[802] = { name = "Worn Ring B", level = 10, equipLoc = "INVTYPE_FINGER", sell = 1 }
+    ITEMS[803] = { name = "Worn Sword", level = 10, equipLoc = "INVTYPE_WEAPON", sell = 1 }
+    ITEMS[811] = { name = "Strong Ring", level = 12, equipLoc = "INVTYPE_FINGER", sell = 1 }
+    ITEMS[812] = { name = "Weak Ring", level = 12, equipLoc = "INVTYPE_FINGER", sell = 1 }
+    ITEMS[813] = { name = "Strongest Ring", level = 12, equipLoc = "INVTYPE_FINGER", sell = 1 }
+    WORN[11], WORN[12], WORN[16] = 801, 802, 803
+    local scans = {}
+    C_TooltipInfo = { GetHyperlink = function(link)
+        scans[#scans + 1] = link
+        return { lines = { { leftText = "x" } } }
+    end }
+    ns.ForgetVerdicts()
+    -- The first item judged also reads what's worn.
+    local up = SwiftQuest_IsUpgrade("item:811")
+    check(up == true, "a ring with more Strength than the weaker worn ring is an upgrade")
+    -- From then on, one tooltip per item: the worn gear is kept.
+    scans = {}
+    SwiftQuest_IsUpgrade("item:812")
+    check(#scans == 1 and scans[1] == "item:812", "the next item costs one tooltip, its own (not the worn gear's): " .. table.concat(scans, ", "))
+    scans = {}
+    local list
+    CHOICES = { { 811, 1 }, { 813, 1 } }
+    list = ns.WeighRewards()
+    check(#scans == 2 and list[1].upgrade and list[2].upgrade, "a reward window with two rings costs two tooltips: " .. table.concat(scans, ", "))
+    check(list[2].why:find("Worn Ring B", 1, true), "(weighed against the weaker worn ring, B: " .. tostring(list[2].why) .. ")")
+    -- New gear on: the worn gear is read again.
+    WORN[12] = 811
+    Fire("PLAYER_EQUIPMENT_CHANGED")
+    scans = {}
+    list = ns.WeighRewards()
+    local readWorn = false
+    for _, link in ipairs(scans) do if link == "item:801" then readWorn = true end end
+    check(readWorn, "after PLAYER_EQUIPMENT_CHANGED the worn gear is read again")
+    check(list[2].upgrade and list[2].why:find("Worn Ring A", 1, true),
+        "and judged against the new gear: Ring B is off, so the weaker ring now is Ring A: " .. tostring(list[2].why))
+    scans = {}
+    ns.WeighRewards()
+    check(#scans == 2, "and then kept again: " .. #scans)
+    for slot in pairs(WORN) do WORN[slot] = nil end
+    C_Item.GetItemStats, C_TooltipInfo = nil, nil
+    ns.ForgetVerdicts()
+end
+
 -- A reward's tooltip gets the item hook and the reward hook: one upgrade line, not two.
 do
     local lines = {}

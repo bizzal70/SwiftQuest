@@ -219,6 +219,20 @@ local OTHER_WEIGHT = 0.3     -- hit, crit, resistances...: a little for everyone
 local LEARN_FROM = 4         -- main-stat points worn before the gear outweighs the class guess
 local WORN_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 
+-- An item's tooltip as the game builds it (C_TooltipInfo), or nil. Building
+-- one is the costly part of judging an item, so while one item is being
+-- judged (`held`, set by ns.IsUpgrade) its tooltip is built once and shared
+-- by the wearable check and the armor read.
+local held      -- { link = link, data = tooltip or false } for the item being judged now
+function ns.TooltipData(link)
+    if held and held.link == link and held.data ~= nil then return held.data or nil end
+    if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return nil end
+    local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+    data = ok and type(data) == "table" and data or nil
+    if held and held.link == link then held.data = data or false end
+    return data
+end
+
 -- An item's armor, stats and weapon damage, as
 -- { armor = n, dps = n, STRENGTH = n, ..., other = n }; nil when the game
 -- gives nothing to read.
@@ -245,9 +259,9 @@ function ns.ItemStats(link)
         end
     end
     -- Some clients leave armor out of the stats: read it from the tooltip.
-    if stats.armor == 0 and C_TooltipInfo and C_TooltipInfo.GetHyperlink then
-        local okTip, data = pcall(C_TooltipInfo.GetHyperlink, link)
-        for _, line in ipairs(okTip and type(data) == "table" and data.lines or {}) do
+    if stats.armor == 0 then
+        local data = ns.TooltipData(link)
+        for _, line in ipairs(data and data.lines or {}) do
             local text = type(line) == "table" and Usable(line.leftText) and line.leftText
             local armor = type(text) == "string" and tonumber(text:match("^(%d+) Armor$"))
             if armor then stats.armor, any = armor, true; break end
@@ -256,12 +270,34 @@ function ns.ItemStats(link)
     return any and stats or { armor = 0, dps = 0, other = 0 }
 end
 
+-- The worn gear, read once and kept per slot: { link, name, level, equipLoc,
+-- stats }. Every reward or bag item is weighed against what's worn (and the
+-- stat weights read all 17 slots), and reading an item's stats can mean
+-- building its tooltip; without this, each item judged cost 4-6 tooltips.
+-- A slot's entry is used only while the same item is in it, and the whole
+-- lot goes when the game says the gear changed (PLAYER_EQUIPMENT_CHANGED).
+-- Items the game hasn't loaded yet aren't kept, so they're read again.
+local wornCache = {}     -- slot -> { link = link, item = { ... } }
+function ns.ForgetWorn() wornCache = {} end
+
+local function WornItem(slot)
+    local ok, link = pcall(GetInventoryItemLink, "player", slot)
+    if not ok or not Usable(link) or not link then return nil end
+    local kept = wornCache[slot]
+    if kept and kept.link == link then return kept.item end
+    local info = ItemInfo(link)
+    local item = { link = link, name = info and info.name, level = info and tonumber(info.level),
+        equipLoc = info and info.equipLoc, stats = ns.ItemStats(link) }
+    if info and item.stats then wornCache[slot] = { link = link, item = item } end
+    return item
+end
+
 -- The weights for the character being played: { STRENGTH = n, ..., physical = bool, from = "gear"|"class"|"both"|"none" }.
 function ns.StatWeights()
     local worn, total = { STRENGTH = 0, AGILITY = 0, INTELLECT = 0 }, 0
     for _, slot in ipairs(WORN_SLOTS) do
-        local ok, link = pcall(GetInventoryItemLink, "player", slot)
-        local stats = ok and Usable(link) and link and ns.ItemStats(link)
+        local item = WornItem(slot)
+        local stats = item and item.stats
         if stats then
             for _, stat in ipairs(MAIN) do
                 worn[stat] = worn[stat] + (stats[stat] or 0)
@@ -334,14 +370,6 @@ local function Difference(new, old)
         if change ~= 0 then parts[#parts + 1] = ("%+d %s"):format(change, STAT_WORDS[stat]) end
     end
     return table.concat(parts, ", ")
-end
-
-local function WornItem(slot)
-    local ok, link = pcall(GetInventoryItemLink, "player", slot)
-    if not ok or not Usable(link) or not link then return nil end
-    local info = ItemInfo(link)
-    return { link = link, name = info and info.name, level = info and tonumber(info.level),
-        equipLoc = info and info.equipLoc, stats = ns.ItemStats(link) }
 end
 
 -- What a piece of gear would replace, as { name, level, stats }, or
@@ -423,9 +451,8 @@ local function Wearable(link)
         local ok, yes = pcall(C_Item.IsEquippableItem, link)
         if ok and yes == false then return false end
     end
-    if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return true end
-    local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
-    if not ok or type(data) ~= "table" then return true end
+    local data = ns.TooltipData(link)
+    if not data then return true end
     local function Red(color)
         return type(color) == "table" and type(color.r) == "number" and color.r > 0.9 and (color.g or 1) < 0.25 and (color.b or 1) < 0.25
     end
@@ -436,7 +463,7 @@ local function Wearable(link)
 end
 
 local verdicts, weightsNow = {}, nil     -- link -> { upgrade, why }; cleared when gear or talents change
-function ns.ForgetVerdicts() verdicts, weightsNow = {}, nil end
+function ns.ForgetVerdicts() verdicts, weightsNow = {}, nil; ns.ForgetWorn() end
 
 -- What's worn and the level, as one string: the verdicts hold while it
 -- stays the same.
@@ -485,11 +512,17 @@ function ns.IsUpgrade(link)
     if not info then return nil end                       -- not loaded yet: asked again later
     if not SLOTS[info.equipLoc] then verdicts[link] = { nil }; return nil end
     local upgrade, why = false, nil
-    if Wearable(link) then
-        weightsNow = weightsNow or ns.StatWeights()
-        upgrade, why = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weightsNow)
-        upgrade = upgrade and true or false
-    end
+    -- One tooltip for this item, shared by Wearable and its armor read.
+    held = { link = link }
+    local ok, err = pcall(function()
+        if Wearable(link) then
+            weightsNow = weightsNow or ns.StatWeights()
+            upgrade, why = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weightsNow)
+            upgrade = upgrade and true or false
+        end
+    end)
+    held = nil
+    if not ok then error(err, 0) end
     verdicts[link] = { upgrade, why }
     return upgrade, why
 end
@@ -508,6 +541,7 @@ do
     end
     watch:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_LEVEL_UP" then
+            if event == "PLAYER_EQUIPMENT_CHANGED" then ns.ForgetWorn() end
             maybeChanged = true
         else
             -- Talents change which stats count: judge gear again (rare).
