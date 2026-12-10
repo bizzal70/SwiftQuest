@@ -1,5 +1,12 @@
 # SwiftQuest
 
+## 0.9.5
+
+- **If SwiftQuest stops after a problem, it now says how to start it again:** one line in chat, "Stopped after a problem (noted in /swiftquest errors). /reload to start it again." The problem is kept in **/swiftquest errors** for a bug report.
+- **"Your quest log has ... left" only shows when there's a quest to take.** Before, it could show at any NPC you talked to, even one with no quests.
+- **A group quest from a quest giver with just one quest is no longer skipped without a word:** chat says "<quest> is left to you (it's meant for a group)." once for each quest.
+- The /swiftquest help now says the coin marks the reward that **sells for the most**.
+
 ## 0.9.4
 
 - **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.

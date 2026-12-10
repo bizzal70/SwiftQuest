@@ -42,6 +42,19 @@ QUESTS = 20
 before = #PRINTED
 on("QUEST_DETAIL")
 check(PRINTED[#PRINTED]:find("no places left", 1, true), "a full log says so again")
+-- Nearly full, at someone with no quest to take: not a word about the log.
+QUESTS = 10
+ns.LogTooFull()   -- room again, so the next "nearly full" would be said
+QUESTS = 19
+local offered, count = GOSSIP_AVAILABLE, GetNumAvailableQuests
+GOSSIP_AVAILABLE = {}
+GetNumAvailableQuests = function() return 0 end
+before = #PRINTED
+check(on("GOSSIP_SHOW") == "" and on("QUEST_GREETING") == "" and #PRINTED == before, "no quests offered: the quest log isn't mentioned")
+GOSSIP_AVAILABLE = { { questID = 8, isTrivial = true } }
+check(on("GOSSIP_SHOW") == "" and #PRINTED == before, "nor when only quests it leaves to you are offered")
+GOSSIP_AVAILABLE, GetNumAvailableQuests = offered, count
+check(on("GOSSIP_SHOW") == "" and #PRINTED == before + 1 and PRINTED[#PRINTED]:find("quest log has one place left", 1, true), "a quest it would take: then it says so")
 SlashCmdList.SWIFTQUEST("room")
 check(not ns.db.keepLogRoom and on("QUEST_DETAIL") == "accept", "/swiftquest room turns it off")
 -- A game that won't say how full the log is: no holding back.

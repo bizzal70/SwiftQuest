@@ -235,15 +235,30 @@ local function Opening(key)
 end
 
 -- The quest window couldn't finish what the list started: leave it.
+-- True when the quest came from a list (and so has been dealt with here).
 local function LeaveIt(why)
-    if not opened or Now() - opened.at > 10 then return end
+    if not opened or Now() - opened.at > 10 then return false end
     local key = opened.key
     opened = nil
-    if LeftToYou(key) then return end
+    if LeftToYou(key) then return true end
     leftToYou[key] = Now()
     local title = GetTitleText and GetTitleText()
     ns.Print(("%s is left to you (%s). It won't open by itself again for a while, so you can pick what you want from the quest giver.")
         :format(Usable(title) and title ~= "" and title or "This quest", why))
+    return true
+end
+
+-- A quest giver with one quest opens it straight away; a group quest there
+-- is left to you. Said once per quest this session, so talking to them
+-- again stays quiet.
+local groupSaid = {}
+local function SayGroupLeft(questID)
+    local title = GetTitleText and GetTitleText()
+    if not (Usable(title) and type(title) == "string" and title ~= "") then title = nil end
+    local key = Usable(questID) and questID ~= 0 and questID or title
+    if not key or groupSaid[key] then return end
+    groupSaid[key] = true
+    ns.Print(("%s is left to you (it's meant for a group)."):format(title or "This quest"))
 end
 
 local function GreetingKey(kind, index, title)
@@ -262,11 +277,14 @@ function handlers.GOSSIP_SHOW()
             end
         end
     end
-    if ns.db.accept and not ns.LogTooFull() then
+    -- The quest log is only looked at when there's a quest to take, so
+    -- "nearly full" isn't said at someone with nothing to offer.
+    if ns.db.accept then
         for _, quest in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
             local _, _, group = QuestKind(quest.questID)
             if Usable(quest.questID) and Wanted(quest.isTrivial, quest.repeatable, group)
                     and not LeftToYou("quest:" .. quest.questID) then
+                if ns.LogTooFull() then return end
                 Opening("quest:" .. quest.questID)
                 C_GossipInfo.SelectAvailableQuest(quest.questID)
                 return
@@ -289,12 +307,13 @@ function handlers.QUEST_GREETING()
             end
         end
     end
-    if ns.db.accept and not ns.LogTooFull() then
+    if ns.db.accept then
         local count = GetNumAvailableQuests()
         for index = 1, (Usable(count) and count or 0) do
             local isTrivial, _, isRepeatable = GetAvailableQuestInfo(index)
             local key = GreetingKey("new", index, GetAvailableTitle and GetAvailableTitle(index))
             if Wanted(isTrivial, isRepeatable) and not LeftToYou(key) then
+                if ns.LogTooFull() then return end
                 Opening(key)
                 SelectAvailableQuest(index)
                 return
@@ -322,7 +341,8 @@ function handlers.QUEST_DETAIL()
         if Usable(size) and type(size) == "number" and size > 1 then group = true end
     end
     if not Wanted(trivial, repeatable, group) then
-        LeaveIt(group and "it's meant for a group" or "it's one you asked SwiftQuest to leave")
+        local fromList = LeaveIt(group and "it's meant for a group" or "it's one you asked SwiftQuest to leave")
+        if not fromList and group then SayGroupLeft(questID) end
         return
     end
     if ns.LogTooFull() then return end
@@ -425,7 +445,7 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.Print("/swiftquest repeatable - leave repeatable quests to you, on or off")
         ns.Print("/swiftquest group - leave group, dungeon, raid and elite quests to you, on or off")
         ns.Print("/swiftquest room - stop accepting with two places left in the quest log, on or off")
-        ns.Print("/swiftquest rewards - mark the likely upgrade and the reward worth most when you get a choice, on or off")
+        ns.Print("/swiftquest rewards - mark the likely upgrade and the reward that sells for the most when you get a choice, on or off")
         ns.Print("/swiftquest pause - pause or resume for this session (also a key binding)")
         ns.Print("/swiftquest debug - version and settings, for a bug report")
         ns.Print("Hold Shift while talking to someone to do it all by hand that time.")
@@ -476,9 +496,21 @@ frame:SetScript("OnEvent", function(self, event, loaded)
     if not ns.db or broken or ns.paused or IsShiftKeyDown() then return end
     -- This presses buttons for the player, so a surprise from the game must
     -- stop it cleanly instead of leaving an error on screen.
-    local ok, problem = pcall(handlers[event])
+    local stack
+    local ok, problem = xpcall(handlers[event], function(message)
+        stack = debugstack and debugstack(2) or ""
+        return message
+    end)
     if not ok then
         broken = true
-        ns.Print("Something about quests works differently here, so it has stopped for now: " .. tostring(problem))
+        -- Noted for /swiftquest errors. The log's own "an error happened"
+        -- line is held back: the one line below says it all, and how to
+        -- recover.
+        local say = ns.Print
+        ns.Print = function() end
+        if ns.LogError then pcall(ns.LogError, event, problem, stack) end
+        ns.Print = say
+        -- Chat shows it as "SwiftQuest: Stopped after a problem ...".
+        ns.Print("Stopped after a problem (noted in /swiftquest errors). /reload to start it again.")
     end
 end)

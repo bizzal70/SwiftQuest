@@ -144,7 +144,10 @@ SlashCmdList.SWIFTQUEST("help")
 IsQuestCompletable = function() error("something this client does differently") end
 local printedBefore = #PRINTED
 local ok = pcall(Fire, "QUEST_PROGRESS")
-check(ok and PRINTED[#PRINTED]:find("has stopped for now", 1, true) ~= nil, "a surprise from the game is reported in chat, not as an error")
+check(ok and #PRINTED == printedBefore + 1 and PRINTED[#PRINTED]:find("Stopped after a problem (noted in /swiftquest errors). /reload to start it again.", 1, true) ~= nil,
+    "a surprise from the game: one plain line in chat, with how to start again: " .. tostring(PRINTED[#PRINTED]))
+check(type(SwiftQuestDB.errorLog) == "table" and #SwiftQuestDB.errorLog == 1 and SwiftQuestDB.errorLog[1].where == "QUEST_PROGRESS"
+    and SwiftQuestDB.errorLog[1].message:find("something this client does differently", 1, true), "and the error is noted for /swiftquest errors")
 check(on("QUEST_DETAIL") == "" and #PRINTED == printedBefore + 1, "and it then stops pressing anything, without repeating itself")
 
 -- The controller's B button closes the addon's windows while they are shown.
@@ -236,6 +239,14 @@ do
     QUEST_KIND[77] = nil
     GROUP_SIZE = 5
     check(on("QUEST_DETAIL") == "", "and one suggesting a group")
+    -- A one-quest giver's group quest: said once per quest, not silently skipped.
+    QUEST_ID = 90
+    GetTitleText = function() return "The Defias Brotherhood" end
+    local said = #PRINTED
+    check(on("QUEST_DETAIL") == "" and #PRINTED == said + 1
+        and PRINTED[#PRINTED]:find("The Defias Brotherhood is left to you (it's meant for a group).", 1, true), "a group quest opened straight away says it's left to you")
+    check(on("QUEST_DETAIL") == "" and #PRINTED == said + 1, "once: talking again stays quiet")
+    QUEST_ID, GetTitleText = 77, nil
     SlashCmdList.SWIFTQUEST("group")
     check(on("QUEST_DETAIL") == "accept", "/swiftquest group takes group quests again")
     SlashCmdList.SWIFTQUEST("group")
