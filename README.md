@@ -9,7 +9,7 @@ Talk to a quest giver and SwiftQuest does the clicking:
 - **accepts** the quests they offer, and
 - **hands in** the quests you have finished, straight through to the reward.
 
-Hold **Shift** while talking to someone to do it all by hand that time, for instance when you want to read the quest. On a controller, set the **Pause** key instead (Key Bindings > AddOns > SwiftQuest), or type `/swiftquest pause`.
+Hold **Shift** while talking to someone to do it all by hand that time, for instance when you want to read the quest. On a controller, set the **Pause** key instead (Key Bindings > AddOns > SwiftQuest), type `/swiftquest pause`, or tick **Paused for this session** at the top of the options. While it's paused, the options window's title says so.
 
 If your bags are too full for a quest's reward, SwiftQuest doesn't try to hand it in (the game would only fail it); it says how much room you need. With [JunkMate](https://www.curseforge.com/wow/addons/junkmate) installed, JunkMate offers to make room and hands the quest in for you.
 
@@ -38,7 +38,7 @@ Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in 
 | Leave low-level (grey) quests to me | `/swiftquest lowlevel` |
 | Leave repeatable quests to me | `/swiftquest repeatable` |
 | Leave group, dungeon and elite quests to me | `/swiftquest group` |
-| Pause or resume for this session | `/swiftquest pause` (or a key binding) |
+| Pause or resume for this session | `/swiftquest pause` (or a key binding, or the top row of the options) |
 
 `/swiftquest debug` prints the version and settings, handy for a bug report.
 

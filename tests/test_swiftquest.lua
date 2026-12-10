@@ -128,14 +128,33 @@ local rows = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "Refresh") and f.__scripts.OnClick then rows[#rows + 1] = f end
 end
-check(#rows == 7, "the options have seven switches")
+check(#rows == 8, "the options have eight switches")
 for index, key in ipairs({ "accept", "turnIn", "skipTrivial", "skipRepeatable" }) do
-    rows[index].__scripts.OnClick(rows[index])
+    rows[index + 1].__scripts.OnClick(rows[index + 1])
     local off = not ns.db[key]
-    rows[index].__scripts.OnClick(rows[index])
+    rows[index + 1].__scripts.OnClick(rows[index + 1])
     assert(off and ns.db[key], key)
 end
 check(true, "each one switches its setting off and on")
+
+-- 0.10.0: "Paused for this session" at the top, the same as the key.
+do
+    local pause = rows[1]
+    local title
+    for _, f in ipairs(Frames()) do
+        if f.__text and f.__text:find("^SwiftQuest") then title = f end
+    end
+    check(not ns.paused and title and title:GetText() == "SwiftQuest", "not paused: the title just says SwiftQuest")
+    pause.__scripts.OnClick(pause)
+    check(ns.paused and title:GetText():find("Paused", 1, true) and PRINTED[#PRINTED]:find("Paused:", 1, true),
+        "the top row pauses SwiftQuest, says so in chat and in the title: " .. title:GetText())
+    SwiftQuest_TogglePause()
+    check(not ns.paused and title:GetText() == "SwiftQuest", "the Pause key resumes it, and the title follows")
+    SlashCmdList.SWIFTQUEST("pause")
+    check(ns.paused and title:GetText():find("Paused", 1, true), "so does /swiftquest pause")
+    pause.__scripts.OnClick(pause)
+    check(not ns.paused, "and the row resumes it")
+end
 SwiftQuest_OnAddonCompartmentClick()
 check(not SwiftQuestOptions:IsShown(), "the minimap addon list entry toggles the options")
 SlashCmdList.SWIFTQUEST("help")

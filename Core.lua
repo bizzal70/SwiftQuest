@@ -411,6 +411,7 @@ function ns.TogglePause()
     ns.paused = not ns.paused
     ns.Print(ns.paused and "Paused: quests are left to you until you resume (same key, or /swiftquest pause)."
         or "Resumed: accepting and handing in quests again.")
+    if ns.RefreshOptions then ns.RefreshOptions() end
 end
 function SwiftQuest_TogglePause() ns.TogglePause() end
 function SwiftQuest_ToggleOptions() ns.ToggleOptions() end

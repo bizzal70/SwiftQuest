@@ -28,7 +28,7 @@ end
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.85, 0.63, 0.40
 
-local window
+local window, title
 local controls = {}
 
 local function Fill(frame, r, g, b, a)
@@ -97,7 +97,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 290)
+    window:SetSize(328, 336)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -124,7 +124,7 @@ local function CreateWindow()
     tinsert(UISpecialFrames, addonName .. "Options")
 
     ns.CloseWithPadB(_G[addonName .. "Options"], addonName .. "Options")
-    local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("SwiftQuest")
 
@@ -139,44 +139,58 @@ local function CreateWindow()
     closeLabel:SetText("x")
     close:SetScript("OnClick", function() window:Hide() end)
 
+    -- Paused: the same as the Pause key and /swiftquest pause. For this
+    -- session only, so it's never left on by mistake.
     CreateRow(window, -46, true,
+        function() return "Paused for this session" end,
+        function() return ns.paused end,
+        function() ns.TogglePause() end)
+    CreateRow(window, -82, true,
         function() return "Accept quests when they are offered" end,
         function() return ns.db.accept end,
         function() ns.db.accept = not ns.db.accept end)
-    CreateRow(window, -74, true,
+    CreateRow(window, -110, true,
         function() return "Hand in finished quests" end,
         function() return ns.db.turnIn end,
         function() ns.db.turnIn = not ns.db.turnIn end)
-    CreateRow(window, -110, true,
+    CreateRow(window, -146, true,
         function() return "Leave low-level (grey) quests to me" end,
         function() return ns.db.skipTrivial end,
         function() ns.db.skipTrivial = not ns.db.skipTrivial end)
-    CreateRow(window, -138, true,
+    CreateRow(window, -174, true,
         function() return "Leave repeatable quests to me" end,
         function() return ns.db.skipRepeatable end,
         function() ns.db.skipRepeatable = not ns.db.skipRepeatable end)
-    CreateRow(window, -166, true,
+    CreateRow(window, -202, true,
         function() return "Leave group, dungeon and elite quests to me" end,
         function() return ns.db.skipGroup end,
         function() ns.db.skipGroup = not ns.db.skipGroup end)
-    CreateRow(window, -194, true,
+    CreateRow(window, -230, true,
         function() return "Keep two places free in the quest log" end,
         function() return ns.db.keepLogRoom end,
         function() ns.db.keepLogRoom = not ns.db.keepLogRoom end)
-    CreateRow(window, -230, true,
+    CreateRow(window, -266, true,
         function() return "Mark the best rewards (never picks one)" end,
         function() return ns.db.rewardHelper end,
         function() ns.db.rewardHelper = not ns.db.rewardHelper end)
 
+    -- Wrapped to the window's width: on one line it ran off the edge.
     local hint = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 16, 12)
-    hint:SetText("Hold Shift while talking to someone (or set the Pause key) to do it by hand.")
+    hint:SetWidth(296)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
+    hint:SetText("Hold Shift while talking to someone to do it by hand that once. Paused (top row, or its key) leaves every quest to you.")
+    window.hint = hint
 end
 
 function ns.RefreshOptions()
+    if not window then return end
     for _, control in ipairs(controls) do
         control.Refresh()
     end
+    -- Said in the title too, so a paused SwiftQuest is never a mystery.
+    title:SetText(ns.paused and "SwiftQuest  |cffff9933Paused|r" or "SwiftQuest")
 end
 
 function ns.ToggleOptions()

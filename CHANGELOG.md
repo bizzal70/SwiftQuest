@@ -1,5 +1,11 @@
 # SwiftQuest
 
+## 0.10.0
+
+- **"Paused for this session" in the options:** a row at the top that pauses or resumes SwiftQuest, the same as the Pause key and `/swiftquest pause`. Ticked while it's paused, so you can always see.
+- **The options window's title says "Paused"** while SwiftQuest is paused.
+- **The hint at the bottom of the options fits:** it wraps onto two lines instead of running off the window.
+
 ## 0.9.5
 
 - **If SwiftQuest stops after a problem, it now says how to start it again:** one line in chat, "Stopped after a problem (noted in /swiftquest errors). /reload to start it again." The problem is kept in **/swiftquest errors** for a bug report.
