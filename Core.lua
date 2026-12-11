@@ -21,6 +21,9 @@ local defaults = {
     -- Stop accepting with only a couple of places left in the quest log,
     -- so there's room for quests you pick yourself.
     keepLogRoom = true,
+    -- Each quest's level, coloured by difficulty, in quest givers' lists
+    -- (QuestLevels.lua).
+    questLevels = true,
 }
 
 -- Settings from the reading-aloud feature, which has been removed.
@@ -429,11 +432,14 @@ SlashCmdList.SWIFTQUEST = function(msg)
     elseif command == "pause" or command == "resume" then
         ns.TogglePause()
         return
+    elseif command == "levels" then
+        ns.ToggleQuestLevels()
+        return
     elseif command == "debug" then
         local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version") or "?"
-        ns.Print(("version %s; accept %s, hand in %s, leave low-level %s, repeatable %s, group %s; paused %s; stopped after a problem %s; JunkMate %s.")
+        ns.Print(("version %s; accept %s, hand in %s, leave low-level %s, repeatable %s, group %s; quest levels %s; paused %s; stopped after a problem %s; JunkMate %s.")
             :format(tostring(version), tostring(ns.db.accept), tostring(ns.db.turnIn), tostring(ns.db.skipTrivial),
-                tostring(ns.db.skipRepeatable), tostring(ns.db.skipGroup), tostring(ns.paused), tostring(broken),
+                tostring(ns.db.skipRepeatable), tostring(ns.db.skipGroup), tostring(ns.db.questLevels), tostring(ns.paused), tostring(broken),
                 JunkMateLoaded() and "loaded" or "not loaded"))
         return
     elseif TOGGLES[command] then
@@ -447,6 +453,7 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.Print("/swiftquest group - leave group, dungeon, raid and elite quests to you, on or off")
         ns.Print("/swiftquest room - stop accepting with two places left in the quest log, on or off")
         ns.Print("/swiftquest rewards - mark the likely upgrade and the reward that sells for the most when you get a choice, on or off")
+        ns.Print("/swiftquest levels - show each quest's level, coloured by how hard it is, in quest givers' lists, on or off")
         ns.Print("/swiftquest pause - pause or resume for this session (also a key binding)")
         ns.Print("/swiftquest debug - version and settings, for a bug report")
         ns.Print("Hold Shift while talking to someone to do it all by hand that time.")

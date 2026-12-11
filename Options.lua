@@ -99,7 +99,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 336)
+    window:SetSize(328, 364)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -175,6 +175,10 @@ local function CreateWindow()
         function() return "Mark the best rewards (never picks one)" end,
         function() return ns.db.rewardHelper end,
         function() ns.db.rewardHelper = not ns.db.rewardHelper end)
+    CreateRow(window, -294, true,
+        function() return "Show quest levels (coloured by difficulty)" end,
+        function() return ns.db.questLevels end,
+        function() ns.ToggleQuestLevels(true) end)
 
     -- Wrapped to the window's width: on one line it ran off the edge.
     local hint = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -189,8 +193,8 @@ end
 -- As wide as the longest line needs, and tall enough for the hint under
 -- the last row (a bigger text size, or a handheld's scaling, makes the text
 -- wider than the window was made for, and the hint wraps onto more lines).
-local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 336
-local LAST_ROW_BOTTOM = 266 + 24   -- the lowest row's top plus its height
+local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 364
+local LAST_ROW_BOTTOM = 294 + 24   -- the lowest row's top plus its height
 function ns.FitOptions()
     if not window then return end
     local widest = ROW_WIDTH

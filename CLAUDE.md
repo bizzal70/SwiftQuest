@@ -25,6 +25,12 @@ Accepts quests and hands them in as soon as you talk to the quest giver. One add
 
 - `QuestKind` also calls a quest group when `tag.tagID` is in `GroupTagIDs()` (Enum.QuestTag Group/PvP/Raid/Dungeon/Heroic/Raid10/Raid25 when the client has them, else 1/41/62/81/85/88/89; original-game numbers, unverified on Forever) or `tag.isElite == true`. ADDED to the English `GROUP_WORDS` match, which stays, so English clients behave as before.
 
+## Quest levels (0.11.0, 2026-12-10)
+
+- `QuestLevels.lua`, `db.questLevels` (default on), `/swiftquest levels`, Options row. Read from Gethe/wow-ui-source branch `forever` (the client loads Mainline QuestMapFrame/QuestFrame/GossipFrame plus Camelot overrides). The quest log and objective tracker already show "[23+] Title" in the difficulty colour (Camelot `QuestUtilsOverrides.GetQuestTitlePrefix`), so only quest givers' lists get levels; the quest log hook (`QuestLogQuests_Update`) adds one only if the title lacks it.
+- Hooks: `hooksecurefunc(GossipSharedAvailableQuestButtonMixin / GossipSharedActiveQuestButtonMixin, "Setup")` (Forever's button mixins call these by name; info.questLevel), `QuestFrameGreetingPanel:HookScript("OnShow")` + `hooksecurefunc("QuestFrameGreetingPanel_OnShow")` (pool `titleButtonPool`, `isActive`, `GetActiveLevel`/`GetAvailableLevel`, else `C_QuestLog.GetQuestDifficultyLevel`). Colour: `C_PlayerInfo.GetContentDifficultyQuestForPlayer` + `GetDifficultyColor`, else `GetQuestDifficultyColor`, else own rule. Elite: `C_QuestLog.IsEliteQuest`.
+- Taint rules: only SetText on the game's font string; per-button state in a weak local table, never fields on game buttons; never calls the game's refresh functions; a longer title that wraps gets SetHeight (the game's own rule) out of combat only, else the game's text is put back; the quest log is never resized.
+
 ## Quest log room (0.6.0, 2026-11-28)
 
 - `ns.QuestLogFree()` = `C_QuestLog.GetMaxNumQuestsCanAccept()` (else MAX_QUESTS, else 20) minus the quest count (2nd return of `C_QuestLog.GetNumQuestLogEntries` or the old `GetNumQuestLogEntries`); nil when unknown. `ns.LogTooFull()` (db.keepLogRoom, default on) is true at 2 or fewer places and says so once until there's room; it gates accepting in GOSSIP_SHOW, QUEST_GREETING and QUEST_DETAIL, never hand-ins. `/swiftquest room`, Options row.

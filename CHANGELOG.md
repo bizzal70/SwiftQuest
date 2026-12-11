@@ -1,5 +1,12 @@
 # SwiftQuest
 
+## 0.11.0
+
+- **Quest levels at quest givers:** each quest in a quest giver's list shows its level in front of its name, like **[23] The Defias Brotherhood**, coloured the way the game colours quests (grey, green, yellow, orange, red), with **+** for an elite quest (**[30+]**). In the conversation window and in a quest giver's list of quests.
+- The quest log and the quest tracker already show levels in this game, so they're left as they are.
+- **"Show quest levels" in the options** (on to start with), or `/swiftquest levels`. Lists that are open change straight away.
+- Under the hood: it only changes the text the game already shows, never the game's buttons themselves, so the controller's cursor and the game's own clicks work as before. A title that would need another line gets the room the game would give it, except in a fight, when the game's title is left as it was.
+
 ## 0.10.2
 
 - The Options window widens to fit its longest line and grows taller when the hint at the bottom wraps (a bigger text size or a handheld's scaling no longer runs text off the window).

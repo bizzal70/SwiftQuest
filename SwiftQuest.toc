@@ -2,7 +2,7 @@
 ## Title: SwiftQuest
 ## Notes: Accepts quests and hands them in as soon as you talk to the quest giver. Type /swiftquest.
 ## Author: bizzal70
-## Version: 0.10.2
+## Version: 0.11.0
 ## SavedVariables: SwiftQuestDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_08
 ## AddonCompartmentFunc: SwiftQuest_OnAddonCompartmentClick
@@ -13,4 +13,5 @@ PadClose.lua
 DPad.lua
 Core.lua
 Rewards.lua
+QuestLevels.lua
 Options.lua
