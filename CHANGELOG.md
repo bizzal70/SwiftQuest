@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.11.2
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.11.1
 
 - Fixed an error on item tooltips just after login: a two-handed weapon was weighed against gear the game hadn't loaded yet. It now waits for it, and looks again.
