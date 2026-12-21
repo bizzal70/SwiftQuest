@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.11.1
+
+- Fixed an error on item tooltips just after login: a two-handed weapon was weighed against gear the game hadn't loaded yet. It now waits for it, and looks again.
+- **Protection keeps its shield.** For a Protection warrior or paladin, a two-handed weapon (or anything else that takes the shield's place) is no longer marked as an upgrade.
+
 ## 0.11.0
 
 - **Quest levels at quest givers:** each quest in a quest giver's list shows its level in front of its name, like **[23] The Defias Brotherhood**, coloured the way the game colours quests (grey, green, yellow, orange, red), with **+** for an elite quest (**[30+]**). In the conversation window and in a quest giver's list of quests.

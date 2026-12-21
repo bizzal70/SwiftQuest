@@ -287,7 +287,7 @@ local function WornItem(slot)
     if kept and kept.link == link then return kept.item end
     local info = ItemInfo(link)
     local item = { link = link, name = info and info.name, level = info and tonumber(info.level),
-        equipLoc = info and info.equipLoc, stats = ns.ItemStats(link) }
+        equipLoc = info and info.equipLoc, stats = ns.ItemStats(link), loading = not info or nil }
     if info and item.stats then wornCache[slot] = { link = link, item = item } end
     return item
 end
@@ -372,8 +372,17 @@ local function Difference(new, old)
     return table.concat(parts, ", ")
 end
 
+-- Protection keeps its shield: a two-hander, or anything else that takes the
+-- shield's place, is no upgrade however its stats add up.
+local TAKES_SHIELD = { INVTYPE_2HWEAPON = true, INVTYPE_WEAPONOFFHAND = true, INVTYPE_HOLDABLE = true }
+local function KeepsShield()
+    local spec = ns.PlayedSpec()
+    return spec ~= nil and spec.name == "Protection"
+end
+
 -- What a piece of gear would replace, as { name, level, stats }, or
--- "empty" when that place is free. Rings and trinkets: the weaker of the
+-- "empty" when that place is free, or "loading" while the game is still
+-- loading what's worn there (just after login). Rings and trinkets: the weaker of the
 -- two. A two-hander replaces both hands. A one-hander goes against the off
 -- hand too only for a character that can wear two, and against a two-hander
 -- when one is worn.
@@ -384,20 +393,23 @@ local function Worn(equipLoc, weights)
     if equipLoc == "INVTYPE_2HWEAPON" then
         local off = WornItem(17)
         if not main and not off then return "empty" end
+        if (main and main.loading) or (off and off.loading) then return "loading" end
         local name = main and main.name or off.name
         if main and off then name = main.name .. " and " .. off.name end
         return { name = name, level = main and main.level or off.level,
             stats = (main or off).stats and Sum(main and main.stats, off and off.stats) or nil }
     end
+    if main and main.loading and (slots[1] == 16 or slots[1] == 17) then return "loading" end
     if main and main.equipLoc == "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17) then return main end
     if equipLoc == "INVTYPE_WEAPON" then
         local canTwo = CanDualWield and select(2, pcall(CanDualWield)) == true
-        if not canTwo then slots = { 16 } end
+        if not canTwo or KeepsShield() then slots = { 16 } end
     end
     local weakest, weakestScore
     for _, slot in ipairs(slots) do
         local worn = WornItem(slot)
         if not worn then return "empty" end
+        if worn.loading then return "loading" end
         local score = ns.StatScore(worn.stats, weights, equipLoc) or worn.level or 0
         if not weakest or score < weakestScore then weakest, weakestScore = worn, score end
     end
@@ -405,11 +417,14 @@ local function Worn(equipLoc, weights)
 end
 
 -- Is `link` (item level `level`) an upgrade over what's worn? Returns the
--- verdict, the reason in words, and whether the place was empty.
+-- verdict, the reason in words, and whether the place was empty; nil while
+-- the game is still loading what's worn there.
 function ns.JudgeUpgrade(link, level, equipLoc, weights)
+    if TAKES_SHIELD[equipLoc] and KeepsShield() then return false, "no shield with it, and Protection uses one" end
     weights = weights or ns.StatWeights()
     local worn = Worn(equipLoc, weights)
     if not worn then return false end
+    if worn == "loading" then return nil end
     local stats = ns.ItemStats(link)
     if worn == "empty" then
         local what = stats and Difference(stats) or ""
@@ -511,18 +526,21 @@ function ns.IsUpgrade(link)
     local info = ItemInfo(link)
     if not info then return nil end                       -- not loaded yet: asked again later
     if not SLOTS[info.equipLoc] then verdicts[link] = { nil }; return nil end
-    local upgrade, why = false, nil
+    local upgrade, why, loading = false, nil, false
     -- One tooltip for this item, shared by Wearable and its armor read.
     held = { link = link }
     local ok, err = pcall(function()
         if Wearable(link) then
             weightsNow = weightsNow or ns.StatWeights()
             upgrade, why = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weightsNow)
+            loading = upgrade == nil
             upgrade = upgrade and true or false
         end
     end)
     held = nil
     if not ok then error(err, 0) end
+    -- What's worn isn't loaded yet: nothing is kept, so it's asked again.
+    if loading then weightsNow = nil; return nil end
     verdicts[link] = { upgrade, why }
     return upgrade, why
 end
@@ -606,6 +624,7 @@ function ns.WeighRewards()
         if usable ~= false and SLOTS[info.equipLoc] then
             weights = weights or ns.StatWeights()
             local upgrade, why, empty = ns.JudgeUpgrade(link, tonumber(info.level), info.equipLoc, weights)
+            if upgrade == nil then return nil end
             choice.upgrade, choice.why, choice.empty = upgrade, why, empty
         end
         list[#list + 1] = choice

@@ -213,6 +213,28 @@ do
     list = ns.WeighRewards()
     check(list[1].why:find("Rusty Sword and Buckler", 1, true) and list[1].upgrade and not list[2].upgrade,
         "a two-hander is weighed against the weapon and shield together: " .. list[1].why .. " / " .. list[2].why)
+    -- 0.11.1: just after login the worn gear isn't loaded: no error, no verdict kept.
+    do
+        local sword, buckler = ITEMS[410], ITEMS[413]
+        ITEMS[410], ITEMS[413] = nil, nil
+        ns.ForgetVerdicts()
+        local ok, up = pcall(ns.IsUpgrade, "item:414")
+        check(ok and up == nil and ns.WeighRewards() == nil, "worn gear still loading: no error and no verdict yet")
+        ITEMS[413] = buckler
+        ok, up = pcall(ns.IsUpgrade, "item:414")
+        check(ok and up == nil, "nor with only one of the two hands loaded")
+        ITEMS[410] = sword
+        check(ns.IsUpgrade("item:414") == true, "once it's loaded, it's judged")
+        -- Protection keeps its shield.
+        local spec = ns.PlayedSpec
+        ns.PlayedSpec = function() return { name = "Protection", main = { STRENGTH = 1 }, role = "TANK", how = "talents" } end
+        ns.ForgetVerdicts()
+        local two, why = ns.IsUpgrade("item:414")
+        check(two == false and why:find("shield", 1, true), "for Protection a two-hander is never an upgrade: " .. tostring(why))
+        check(ns.IsUpgrade("item:411") == true, "a better one-hander still is")
+        ns.PlayedSpec = spec
+        ns.ForgetVerdicts()
+    end
     for slot in pairs(WORN) do WORN[slot] = nil end
     C_Item.GetItemStats = nil
 end
