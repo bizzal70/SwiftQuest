@@ -179,6 +179,10 @@ local function CreateWindow()
         function() return "Show quest levels (coloured by difficulty)" end,
         function() return ns.db.questLevels end,
         function() ns.ToggleQuestLevels(true) end)
+    CreateRow(window, -322, true,
+        function() return "Mark quest enemies (a ! over their nameplate)" end,
+        function() return ns.db.questMobs end,
+        function() ns.ToggleQuestMobs(true) end)
 
     -- Wrapped to the window's width: on one line it ran off the edge.
     local hint = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -193,8 +197,8 @@ end
 -- As wide as the longest line needs, and tall enough for the hint under
 -- the last row (a bigger text size, or a handheld's scaling, makes the text
 -- wider than the window was made for, and the hint wraps onto more lines).
-local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 364
-local LAST_ROW_BOTTOM = 294 + 24   -- the lowest row's top plus its height
+local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 392
+local LAST_ROW_BOTTOM = 322 + 24   -- the lowest row's top plus its height
 function ns.FitOptions()
     if not window then return end
     local widest = ROW_WIDTH

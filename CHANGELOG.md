@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.12.0
+
+- Quest enemies are marked: a yellow ! with your progress (like 2/8) shows above the nameplate of every enemy a quest of yours still needs, such as the Skyhoppers for Bugged. It goes when the objective is done or the enemy dies. Needs enemy nameplates on (V); SwiftQuest says so once if they are off. Turn it off in the options or with /swiftquest marks. Needs a full game restart once (a new file).
+
 ## 0.11.2
 
 - **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.

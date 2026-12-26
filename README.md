@@ -31,6 +31,10 @@ SwiftQuest never picks a reward for you, but when a quest offers a choice it mar
 
 When a quest giver lists their quests, each one shows its level in front of its name, like **[23] The Defias Brotherhood**, in the colour the game gives quests: grey (too low to be worth much), green, yellow, orange, red (too hard for now). A **+** means an elite quest, like **[30+]**. That's in the conversation window and in the quest giver's list of quests. The game's own quest log and quest tracker already show levels this way, so SwiftQuest leaves those alone. Turn it off in the options or with `/swiftquest levels`; lists that are open change straight away.
 
+## Quest enemies
+
+Enemies one of your quests still needs get a yellow **!** above their nameplate, with your progress, like **2/8**. When the objective is done, or the enemy dies, the mark goes. It needs the game's enemy nameplates on (the **V** key, or Options > Nameplates); if they're off, SwiftQuest says so once. Turn it off in the options or with `/swiftquest marks`.
+
 ## Options
 
 Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in the minimap's addon list, find it in the game's **Options > AddOns**, or set a key for it in Key Bindings.
@@ -45,6 +49,7 @@ Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in 
 | Keep two places free in the quest log (see above) | `/swiftquest room` |
 | Mark the best rewards (never picks one; see above) | `/swiftquest rewards` |
 | Show quest levels (coloured by difficulty; see above) | `/swiftquest levels` |
+| Mark quest enemies (a ! and your progress over their nameplate) | `/swiftquest marks` |
 | Pause or resume for this session | `/swiftquest pause` (or a key binding, or the top row of the options) |
 
 `/swiftquest debug` prints the version and settings, handy for a bug report.
