@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.13.0
+
+- **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.12.0
 
 - Quest enemies are marked: a yellow ! with your progress (like 2/8) shows above the nameplate of every enemy a quest of yours still needs, such as the Skyhoppers for Bugged. It goes when the objective is done or the enemy dies. Needs enemy nameplates on (V); SwiftQuest says so once if they are off. Turn it off in the options or with /swiftquest marks. Needs a full game restart once (a new file).
