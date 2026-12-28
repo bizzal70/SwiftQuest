@@ -360,7 +360,12 @@ do
     -- Tooltip line.
     local lines = {}
     local tip = { GetItem = function() return "Graystone Bracers", "item:701" end, AddLine = function(_, text) lines[#lines + 1] = text end }
+    AuctionMate_SaysForYou = function() return true end
     ns.AddUpgradeLine(tip)
+    check(lines[1] == nil, "not said twice where AuctionMate's window says it")
+    AuctionMate_SaysForYou = function() return false end
+    ns.AddUpgradeLine(tip)
+    AuctionMate_SaysForYou = nil
     check(lines[1] and lines[1]:find("Upgrade?", 1, true) and lines[1]:find("+14 armor", 1, true), "the item's tooltip says so: " .. tostring(lines[1]))
     lines = {}
     tip.GetItem = function() return "x", "item:702" end

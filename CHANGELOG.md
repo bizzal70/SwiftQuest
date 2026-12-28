@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.13.1
+
+- **The "+ Upgrade?" line isn't shown twice.** In AuctionMate's window (1.15.0 or newer), which says "For you: Better" itself, SwiftQuest leaves it out. Everywhere else it's as before.
+
 ## 0.13.0
 
 - **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.

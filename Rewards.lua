@@ -589,6 +589,11 @@ local function AddUpgradeLine(tooltip)
     if not (ns.db and ns.db.rewardHelper and ns.db.upgradeTooltip ~= false) then return end
     if not (tooltip and tooltip.GetItem) then return end
     local _, link = tooltip:GetItem()
+    -- AuctionMate's window says it itself ("For you: Better").
+    if type(AuctionMate_SaysForYou) == "function" then
+        local ok, said = pcall(AuctionMate_SaysForYou, tooltip, link)
+        if ok and said then return end
+    end
     local upgrade, why = ns.IsUpgrade(link)
     if upgrade and not HasLine(tooltip, "+ Upgrade?") then
         tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (why or ""), 1, 1, 1, true)
