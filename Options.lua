@@ -140,6 +140,9 @@ local function CreateWindow()
     closeLabel:SetPoint("CENTER")
     closeLabel:SetText("x")
     close:SetScript("OnClick", function() window:Hide() end)
+    window.how = ns.HowToButton(window, "How to use", 92, 24)
+    window.how:SetPoint("RIGHT", close, "LEFT", -4, 0)
+    window.how:SetScript("OnClick", function() ns.ShowHowTo(window) end)
 
     -- Paused: the same as the Pause key and /swiftquest pause. For this
     -- session only, so it's never left on by mistake.
@@ -156,7 +159,7 @@ local function CreateWindow()
         function() return ns.db.turnIn end,
         function() ns.db.turnIn = not ns.db.turnIn end)
     CreateRow(window, -146, true,
-        function() return "Leave low-level (grey) quests to me" end,
+        function() return "Leave low-level (gray) quests to me" end,
         function() return ns.db.skipTrivial end,
         function() ns.db.skipTrivial = not ns.db.skipTrivial end)
     CreateRow(window, -174, true,
@@ -176,7 +179,7 @@ local function CreateWindow()
         function() return ns.db.rewardHelper end,
         function() ns.db.rewardHelper = not ns.db.rewardHelper end)
     CreateRow(window, -294, true,
-        function() return "Show quest levels (coloured by difficulty)" end,
+        function() return "Show quest levels (colored by difficulty)" end,
         function() return ns.db.questLevels end,
         function() ns.ToggleQuestLevels(true) end)
     CreateRow(window, -322, true,
@@ -209,7 +212,9 @@ function ns.FitOptions()
         if needed > widest then widest = math.ceil(needed) end
     end
     for _, control in ipairs(controls) do control:SetWidth(widest) end
-    local windowWidth = math.max(WINDOW_WIDTH, widest + 28)
+    -- Wide enough for the title (Paused too) beside How to use as well.
+    local titleWidth = tonumber((title:GetStringWidth())) or 0
+    local windowWidth = math.ceil(math.max(WINDOW_WIDTH, widest + 28, titleWidth + (tonumber((window.how:GetWidth())) or 92) + 66))
     window:SetWidth(windowWidth)
     local hint = window.hint
     local hintHeight = 0
@@ -232,11 +237,54 @@ function ns.RefreshOptions()
     ns.FitOptions()
 end
 
+function ns.OptionsShown()
+    return window ~= nil and window:IsShown() and true or false
+end
+
+-- The steps "How to use" shows (HowTo.lua): only what is switched on.
+ns.HOWTO = {
+    title = "How to use SwiftQuest",
+    back = "To open SwiftQuest's options: the game's Options > AddOns > SwiftQuest, or type /swiftquest. How to use is at the top.",
+    steps = function()
+        local steps = {}
+        local function Step(icon, head, text)
+            steps[#steps + 1] = { icon = "Interface\\Icons\\" .. icon, head = head, text = text }
+        end
+        local db = ns.db
+        Step("INV_Misc_Book_08", "Just talk to quest givers",
+            (db.accept and db.turnIn and "SwiftQuest accepts their quests and hands in your finished ones by itself.")
+            or (db.accept and "SwiftQuest accepts their quests by itself. Handing in is switched off in its options.")
+            or (db.turnIn and "SwiftQuest hands in your finished quests by itself. Accepting is switched off in its options.")
+            or "Accepting and handing in are both switched off now. Tick them in SwiftQuest's options.")
+        Step("INV_Misc_Note_01", "Want to read a quest first?", ns.PadHints.PadUI()
+            and "Tick Paused at the top of SwiftQuest's options. Untick it when you're done."
+            or "Hold Shift while you talk to the quest giver.")
+        Step("INV_Misc_Coin_02", "You always choose the reward", db.rewardHelper
+            and "A green + marks what may be an upgrade. A coin marks what sells for the most."
+            or "When a quest offers a choice, SwiftQuest stops and waits for you.")
+        local left = {}
+        if db.skipTrivial then left[#left + 1] = "low-level (gray)" end
+        if db.skipRepeatable then left[#left + 1] = "repeatable" end
+        if db.skipGroup then left[#left + 1] = "group" end
+        if #left > 0 then
+            local last = table.remove(left)
+            Step("INV_Misc_QuestionMark", "A quest wasn't accepted?",
+                "SwiftQuest leaves " .. (#left > 0 and table.concat(left, ", ") .. " and " or "") .. last
+                .. " quests to you. You can change that in its options.")
+        end
+        if db.questMobs then
+            Step("Ability_Hunter_SniperShot", "A yellow ! above an enemy",
+                "You need it for a quest. The numbers are how far you are, like 2/8.")
+        end
+        return steps
+    end,
+}
+
 function ns.ToggleOptions()
     if not window then CreateWindow() end
     if window:IsShown() then
         window:Hide()
-    else
+    elseif not ns.HowToFirst(window) then
         ns.RefreshOptions()
         window:Show()
         -- Again once the text has been drawn and measured.

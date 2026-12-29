@@ -1,5 +1,11 @@
 # SwiftQuest
 
+## 0.14.0
+
+- **New: How to use.** One short page with pictures: what SwiftQuest does by itself, how to read a quest first, choosing a reward, and which quests it leaves to you. New players see it once, the first time they open the options. Everyone can open it with **How to use** at the top of the options, or `/swiftquest how`.
+- **Your controller's own button names everywhere:** PlayStation and Nintendo controllers get their own button names in SwiftQuest's texts.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.13.1
 
 - **The "+ Upgrade?" line isn't shown twice.** In AuctionMate's window (1.15.0 or newer), which says "For you: Better" itself, SwiftQuest leaves it out. Everywhere else it's as before.
@@ -24,7 +30,7 @@
 
 ## 0.11.0
 
-- **Quest levels at quest givers:** each quest in a quest giver's list shows its level in front of its name, like **[23] The Defias Brotherhood**, coloured the way the game colours quests (grey, green, yellow, orange, red), with **+** for an elite quest (**[30+]**). In the conversation window and in a quest giver's list of quests.
+- **Quest levels at quest givers:** each quest in a quest giver's list shows its level in front of its name, like **[23] The Defias Brotherhood**, colored the way the game colors quests (gray, green, yellow, orange, red), with **+** for an elite quest (**[30+]**). In the conversation window and in a quest giver's list of quests.
 - The quest log and the quest tracker already show levels in this game, so they're left as they are.
 - **"Show quest levels" in the options** (on to start with), or `/swiftquest levels`. Lists that are open change straight away.
 - Under the hood: it only changes the text the game already shows, never the game's buttons themselves, so the controller's cursor and the game's own clicks work as before. A title that would need another line gets the room the game would give it, except in a fight, when the game's title is left as it was.
@@ -116,7 +122,7 @@
 
 ## 0.6.1
 
-- Works on non-English game clients too: group, dungeon, raid, PvP and elite quests are now recognised by the game's own quest type, not only by the English word in their tag, so "Skip group quests" works in any language. Nothing changes on an English client.
+- Works on non-English game clients too: group, dungeon, raid, PvP and elite quests are now recognized by the game's own quest type, not only by the English word in their tag, so "Skip group quests" works in any language. Nothing changes on an English client.
 
 ## 0.6.0
 
@@ -176,7 +182,7 @@
 - A female voice for female quest givers and a male one for the rest, each chosen in the options, with speed and volume.
 - "Wait for the reading before accepting", for hearing the story first.
 - The quest giver's greeting is read before the quest.
-- Grey and repeatable quests are not read while they are left to you.
+- Gray and repeatable quests are not read while they are left to you.
 - A bar with Skip and Stop while reading, key bindings for Stop, Skip and Replay, a Listen button in the quest log, and `/swiftquest read` for any quest in your log.
 - Leaves the reading to Forever TTS if that addon is installed.
 

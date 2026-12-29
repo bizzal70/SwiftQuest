@@ -123,7 +123,7 @@ check(Keys(button) == before, "gossip: nothing is written onto the game's button
 GossipSetup(button, { questID = 12, questLevel = 30, title = "Elite Stuff" })
 check(fs:GetText():find("^|cffff1a1a%[30%+%]|r "), "gossip: an elite quest gets a + and red: " .. fs:GetText())
 GossipSetup(button, { questID = 13, questLevel = 9, title = "Old News" }, true)
-check(fs:GetText():find("^|cff808080%[9%]|r "), "gossip: a current quest too, grey when low: " .. fs:GetText())
+check(fs:GetText():find("^|cff808080%[9%]|r "), "gossip: a current quest too, gray when low: " .. fs:GetText())
 GossipSetup(button, { questID = 10, questLevel = 18, title = "Easy" })
 check(fs:GetText():find("^|cff40bf40%[18%]|r "), "gossip: green: " .. fs:GetText())
 GossipSetup(button, { questID = 14, questLevel = 25, title = "Hard" })
@@ -138,12 +138,12 @@ check(tags == 1, "gossip: set up again, still one level: " .. fs:GetText())
 C_PlayerInfo = nil
 GetQuestDifficultyColor = function(level) return level >= 22 and COLORS[2] or COLORS[1] end
 GossipSetup(button, { questID = 99, questLevel = 22, title = "X" })
-check(fs:GetText():find("^|cffffd100%[22%]|r "), "fallback: the game's colour for the level: " .. fs:GetText())
+check(fs:GetText():find("^|cffffd100%[22%]|r "), "fallback: the game's color for the level: " .. fs:GetText())
 GetQuestDifficultyColor = nil
 GossipSetup(button, { questID = 99, questLevel = 28, title = "X" })   -- player is 22: 6 above
 check(fs:GetText():find("^|cffff1a1a%[28%]|r "), "fallback: worked out here, red 5+ levels up: " .. fs:GetText())
 GossipSetup(button, { questID = 99, questLevel = 5, title = "X" })
-check(fs:GetText():find("^|cff808080%[5%]|r "), "fallback: grey far below: " .. fs:GetText())
+check(fs:GetText():find("^|cff808080%[5%]|r "), "fallback: gray far below: " .. fs:GetText())
 C_PlayerInfo = { GetContentDifficultyQuestForPlayer = function(id) return DIFFICULTY[id] end }
 GossipSetup(button, { questID = 99, questLevel = 0, title = "No level" })
 check(fs:GetText() == "|cff000000No level|r", "no level known: the title as the game wrote it")

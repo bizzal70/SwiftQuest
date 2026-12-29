@@ -17,7 +17,7 @@ If your bags are too full for a quest's reward, SwiftQuest doesn't try to hand i
 
 - **Choose a reward for you.** A quest that offers a choice stops at the reward window.
 - **Pay for a quest.** One that asks for money is left for you to confirm.
-- **Pick up low-level (grey), repeatable, or group, dungeon, raid and elite quests**, unless you turn those on. Repeatable quests usually take items each time, and group quests fill your log with ones you won't do solo, so they are left alone by default.
+- **Pick up low-level (gray), repeatable, or group, dungeon, raid and elite quests**, unless you turn those on. Repeatable quests usually take items each time, and group quests fill your log with ones you won't do solo, so they are left alone by default.
 
 ## A full quest log
 
@@ -29,7 +29,7 @@ SwiftQuest never picks a reward for you, but when a quest offers a choice it mar
 
 ## Quest levels
 
-When a quest giver lists their quests, each one shows its level in front of its name, like **[23] The Defias Brotherhood**, in the colour the game gives quests: grey (too low to be worth much), green, yellow, orange, red (too hard for now). A **+** means an elite quest, like **[30+]**. That's in the conversation window and in the quest giver's list of quests. The game's own quest log and quest tracker already show levels this way, so SwiftQuest leaves those alone. Turn it off in the options or with `/swiftquest levels`; lists that are open change straight away.
+When a quest giver lists their quests, each one shows its level in front of its name, like **[23] The Defias Brotherhood**, in the color the game gives quests: gray (too low to be worth much), green, yellow, orange, red (too hard for now). A **+** means an elite quest, like **[30+]**. That's in the conversation window and in the quest giver's list of quests. The game's own quest log and quest tracker already show levels this way, so SwiftQuest leaves those alone. Turn it off in the options or with `/swiftquest levels`; lists that are open change straight away.
 
 ## Quest enemies
 
@@ -39,16 +39,18 @@ Enemies one of your quests still needs get a yellow **!** above their nameplate,
 
 Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in the minimap's addon list, find it in the game's **Options > AddOns**, or set a key for it in Key Bindings.
 
+New here? **How to use**, at the top of the options (or `/swiftquest how`), is one short page with the few things to know. It shows by itself the first time a new player opens the options.
+
 | Setting | Command |
 |---|---|
 | Accept quests when they are offered | `/swiftquest accept` |
 | Hand in finished quests | `/swiftquest turnin` |
-| Leave low-level (grey) quests to me | `/swiftquest lowlevel` |
+| Leave low-level (gray) quests to me | `/swiftquest lowlevel` |
 | Leave repeatable quests to me | `/swiftquest repeatable` |
 | Leave group, dungeon and elite quests to me | `/swiftquest group` |
 | Keep two places free in the quest log (see above) | `/swiftquest room` |
 | Mark the best rewards (never picks one; see above) | `/swiftquest rewards` |
-| Show quest levels (coloured by difficulty; see above) | `/swiftquest levels` |
+| Show quest levels (colored by difficulty; see above) | `/swiftquest levels` |
 | Mark quest enemies (a ! and your progress over their nameplate) | `/swiftquest marks` |
 | Pause or resume for this session | `/swiftquest pause` (or a key binding, or the top row of the options) |
 
@@ -56,7 +58,7 @@ Type `/swiftquest` (or `/squest`) to open the options, use the addon's entry in 
 
 ## Controller
 
-With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo). This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
 With a game controller, the **D-pad** moves the game's cursor over the options' rows and **A** ticks or unticks the one it is on. The **B** button closes the SwiftQuest options, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
@@ -108,6 +110,6 @@ To also upload to CurseForge and Wago, two things are needed once:
 
 Before each release: raise `## Version:` in `SwiftQuest.toc` and add the version to `CHANGELOG.md`.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.

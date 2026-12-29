@@ -122,6 +122,33 @@ check(on("QUEST_PROGRESS") == "" and on("QUEST_COMPLETE") == "" and on("QUEST_DE
 SlashCmdList.SWIFTQUEST("turnin")
 
 -- options window
+-- "How to use": first, once, for a new player (HowTo.lua).
+do
+    local page
+    local function Heads() local all = {} for _, s in ipairs(page.steps) do local t = s.head:GetText() if t and t ~= "" then all[#all + 1] = t end end return table.concat(all, " / ") end
+    local function Close() page:Hide(); page.__scripts.OnHide(page) end      -- the game says so when a window closes
+    check(ns.db.howToDue == true, "how to use: due for a new install")
+    SlashCmdList.SWIFTQUEST("")
+    page = ns.howToPage
+    check(page and page:IsShown() and not SwiftQuestOptions:IsShown() and not ns.db.howToDue, "how to use: first, before the options")
+    check(Heads() == "Just talk to quest givers / Want to read a quest first? / You always choose the reward / A quest wasn't accepted? / A yellow ! above an enemy", "how to use: its steps: " .. Heads())
+    check(page.steps[4].text:GetText():find("low-level (gray), repeatable and group quests", 1, true), "how to use: which quests are left to you")
+    Close()
+    check(SwiftQuestOptions:IsShown(), "how to use: Got it goes on to the options")
+    local old = {}
+    for _, key in ipairs({ "accept", "skipTrivial", "skipRepeatable", "skipGroup", "questMobs", "rewardHelper" }) do old[key] = ns.db[key]; ns.db[key] = false end
+    ns.db.skipGroup = true
+    local padUI = ns.PadHints.PadUI
+    ns.PadHints.PadUI = function() return true end
+    SwiftQuestOptions.how.__scripts.OnClick(SwiftQuestOptions.how)
+    check(page:IsShown() and page.steps[1].text:GetText():find("Accepting is switched off", 1, true) and page.steps[2].text:GetText():find("Tick Paused", 1, true)
+        and page.steps[4].text:GetText():find("leaves group quests", 1, true), "how to use: follows the settings and the controller")
+    ns.PadHints.PadUI = padUI
+    for key, value in pairs(old) do ns.db[key] = value end
+    Close()
+    SlashCmdList.SWIFTQUEST("")
+    check(not ns.OptionsShown() and not page:IsShown(), "how to use: closed, both")
+end
 SlashCmdList.SWIFTQUEST("")
 check(SwiftQuestOptions:IsShown(), "/swiftquest opens the options")
 local rows = {}
@@ -163,7 +190,7 @@ do
     local pause = rows[1]
     local title
     for _, f in ipairs(Frames()) do
-        if f.__text and f.__text:find("^SwiftQuest") then title = f end
+        if f.__text and f.__text == "SwiftQuest" then title = f end
     end
     check(not ns.paused and title and title:GetText() == "SwiftQuest", "not paused: the title just says SwiftQuest")
     pause.__scripts.OnClick(pause)

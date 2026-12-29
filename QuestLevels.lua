@@ -304,7 +304,7 @@ function ns.ToggleQuestLevels(quiet)
     ns.RefreshQuestLevels()
     if not quiet then
         ns.Print(ns.db.questLevels
-            and "Quest levels on: quest givers' lists show each quest's level, like [23], coloured by how hard it is (grey, green, yellow, orange, red; + means elite). The quest log shows them already."
+            and "Quest levels on: quest givers' lists show each quest's level, like [23], colored by how hard it is (gray, green, yellow, orange, red; + means elite). The quest log shows them already."
             or "Quest levels off: quest givers' lists show just the quest names.")
     end
     if ns.RefreshOptions then ns.RefreshOptions() end

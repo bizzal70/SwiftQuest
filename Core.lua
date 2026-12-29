@@ -431,6 +431,9 @@ SlashCmdList.SWIFTQUEST = function(msg)
     if command == "" or command == "options" then
         ns.ToggleOptions()
         return
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(ns.OptionsShown() and SwiftQuestOptions or nil)
+        return
     elseif command == "pause" or command == "resume" then
         ns.TogglePause()
         return
@@ -453,12 +456,12 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.Print("/swiftquest - open the options")
         ns.Print("/swiftquest accept - accept quests when offered, on or off")
         ns.Print("/swiftquest turnin - hand in finished quests, on or off")
-        ns.Print("/swiftquest lowlevel - leave low-level (grey) quests to you, on or off")
+        ns.Print("/swiftquest lowlevel - leave low-level (gray) quests to you, on or off")
         ns.Print("/swiftquest repeatable - leave repeatable quests to you, on or off")
         ns.Print("/swiftquest group - leave group, dungeon, raid and elite quests to you, on or off")
         ns.Print("/swiftquest room - stop accepting with two places left in the quest log, on or off")
         ns.Print("/swiftquest rewards - mark the likely upgrade and the reward that sells for the most when you get a choice, on or off")
-        ns.Print("/swiftquest levels - show each quest's level, coloured by how hard it is, in quest givers' lists, on or off")
+        ns.Print("/swiftquest levels - show each quest's level, colored by how hard it is, in quest givers' lists, on or off")
         ns.Print("/swiftquest marks - a yellow ! and your progress above enemies a quest needs, on or off")
         ns.Print("/swiftquest pause - pause or resume for this session (also a key binding)")
         ns.Print("/swiftquest debug - version and settings, for a bug report")
@@ -488,7 +491,7 @@ frame:SetScript("OnEvent", function(self, event, loaded)
     end
     if event == "ADDON_LOADED" then
         if loaded ~= addonName then return end
-        SwiftQuestDB = SwiftQuestDB or {}
+        if SwiftQuestDB == nil then SwiftQuestDB = { howToDue = true } end    -- "How to use", once (HowTo.lua)
         -- Versions 0.2.0 to 0.2.4 could read quests aloud; that was taken
         -- out in 0.3.0, so its saved settings are cleared away.
         for _, key in ipairs(OLD_SETTINGS) do
