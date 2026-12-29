@@ -370,3 +370,23 @@ do
     QUEST_KIND[78], QUEST_KIND[79] = nil, nil
     Enum.QuestTag = savedEnum
 end
+
+-- What a controller can't do is said, with what to do instead.
+do
+    local was = ns.PadHints.PadUI
+    local function Pad(on) ns.PadHints.PadUI = function() return on end end
+    Pad(true); ns.RefreshOptions()
+    check(SwiftQuestOptions.hint:GetText():find("tick Paused", 1, true), "controller: a quest by hand is Paused, not Shift")
+    Pad(false); ns.RefreshOptions()
+    check(SwiftQuestOptions.hint:GetText():find("^Hold Shift"), "mouse: it's Shift")
+    Pad(true); ns.ShowErrorCopy()
+    local copy, focus = _G.SwiftQuestErrorCopy, 0
+    copy.box.SetFocus = function() focus = focus + 1 end
+    ns.ShowErrorCopy()
+    check(copy.how:GetText():find("takes a keyboard", 1, true) and copy.how:GetText():find("screenshot", 1, true) and focus == 0,
+        "controller: the bug report page says copying takes a keyboard, and doesn't open one over itself")
+    Pad(false); ns.ShowErrorCopy()
+    check(copy.how:GetText():find("Press Ctrl+C", 1, true) and focus == 1, "mouse: the bug report page as before")
+    copy:Hide()
+    ns.PadHints.PadUI = was
+end

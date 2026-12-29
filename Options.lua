@@ -193,7 +193,6 @@ local function CreateWindow()
     hint:SetWidth(296)
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
-    hint:SetText("Hold Shift while talking to someone to do it by hand that once. Paused (top row, or its key) leaves every quest to you.")
     window.hint = hint
 end
 
@@ -234,6 +233,9 @@ function ns.RefreshOptions()
     end
     -- Said in the title too, so a paused SwiftQuest is never a mystery.
     title:SetText(ns.paused and "SwiftQuest  |cffff9933Paused|r" or "SwiftQuest")
+    window.hint:SetText(ns.PadHints.PadUI()
+        and "To do a quest by hand, tick Paused at the top first. (With a keyboard you'd hold Shift, which a controller can't do.) Untick it when you're done."
+        or "Hold Shift while talking to someone to do it by hand that once. Paused (top row, or its key) leaves every quest to you.")
     ns.FitOptions()
 end
 

@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.14.1
+
+- **With a controller, the options say how to do a quest by hand:** tick Paused first. Before, they said to hold Shift, which a controller can't do.
+- The page with errors for a bug report says when something takes a keyboard, and that a screenshot of it helps just as much.
+
 ## 0.14.0
 
 - **New: How to use.** One short page with pictures: what SwiftQuest does by itself, how to read a quest first, choosing a reward, and which quests it leaves to you. New players see it once, the first time they open the options. Everyone can open it with **How to use** at the top of the options, or `/swiftquest how`.
