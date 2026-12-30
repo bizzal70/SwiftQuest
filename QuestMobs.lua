@@ -165,7 +165,10 @@ local function TipIfNoPlates()
     local ok, value = pcall(get, "nameplateShowEnemies")
     if ok and Usable(value) and tostring(value) == "0" then
         tipped = true
-        ns.Print("Quest enemies get a yellow ! above their nameplate, but enemy nameplates are off. Press V (or Options > Nameplates) to turn them on.")
+        -- With a controller there is no V to press.
+        local pad = ns.DPad and ns.DPad.PadUI and ns.DPad.PadUI()
+        ns.Print("Quest enemies get a yellow ! above their nameplate, but enemy nameplates are off. "
+            .. (pad and "To turn them on: the game's Options, then Nameplates." or "Press V (or Options > Nameplates) to turn them on."))
     end
 end
 

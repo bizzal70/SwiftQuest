@@ -1,5 +1,10 @@
 # SwiftQuest
 
+## 0.14.2
+
+- **With a controller, the message about enemy nameplates says where to turn them on:** the game's Options, then Nameplates. Before, it said to press V, a keyboard key.
+- **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.
+
 ## 0.14.1
 
 - **With a controller, the options say how to do a quest by hand:** tick Paused first. Before, they said to hold Shift, which a controller can't do.

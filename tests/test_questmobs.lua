@@ -81,6 +81,19 @@ Fire("QUEST_ACCEPTED", 1)
 Fire("QUEST_ACCEPTED", 2)
 check(#PRINTED == said + 1 and PRINTED[#PRINTED]:find("enemy nameplates are off", 1, true), "with enemy nameplates off it says how to turn them on, once")
 
+check(PRINTED[#PRINTED]:find("Press V", 1, true), "with a keyboard: the key")
+-- The same with a controller, in a new session.
+do
+    local input = InputUtil
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    LoadAddon(ADDON_DIR, "SwiftQuest")
+    Fire("ADDON_LOADED", "SwiftQuest"); Fire("PLAYER_LOGIN")
+    Fire("QUEST_ACCEPTED", 3)
+    local text = PRINTED[#PRINTED]
+    check(text:find("Options, then Nameplates", 1, true) and not text:find("Press V", 1, true), "with a controller: where to find it, no key")
+    InputUtil = input
+end
+
 -- A client without these functions: no marks, no errors.
 C_TooltipInfo, C_NamePlate = nil, nil
 Fire("QUEST_LOG_UPDATE")
