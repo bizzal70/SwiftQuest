@@ -27,6 +27,19 @@ With only two places left in your quest log, SwiftQuest stops accepting new ques
 
 SwiftQuest never picks a reward for you, but when a quest offers a choice it marks them with a badge on the icon (the words are in the item's tooltip): a green **+** (Upgrade?) on gear that gives your class more than what you have on in that slot, judged on armor, weapon damage and the stats your character uses, from its spec (the talent tree with the most points: a Holy paladin wants Intellect, a tank Stamina and armor) and the gear it has on, the same way for every class (or for an empty slot), and a gold **coin** (Sells for most) on the one that sells for the most, for when you'd rather sell one, at a vendor or (with JunkMate's auction prices) at the auction house after its cut. A line in chat gives the numbers. Turn it off in the options or with `/swiftquest rewards`.
 
+## Class quests
+
+**Class quests: now and coming up**, the button at the top of the options (or `/swiftquest class`, or a key binding), lists the quests your class can start now and at the next levels:
+
+- who gives each one and where, and which spell the quests teach you;
+- press a row (**A** on a controller) and SwiftQuest puts a pin on your map;
+- only the next step of a quest line is shown, and what you've finished leaves the list by itself: the game says what is finished;
+- **Not for me** hides a quest and what follows it. **Show hidden** brings it back. This is kept for each character.
+
+When a new level opens class quests, one line in chat says so. Quests that wait for an ordinary quest show up once that one is done. A few quests have no known place yet, and the page says so. A on a quest you already have makes the game follow it, so its map shows where to go.
+
+Which quests there are, from what level and where they start comes from the WoW Forever database of the [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) addon, used under its MIT license (LICENSE-AllTheThings.txt).
+
 ## Quest levels
 
 When a quest giver lists their quests, each one shows its level in front of its name, like **[23] The Defias Brotherhood**, in the color the game gives quests: gray (too low to be worth much), green, yellow, orange, red (too hard for now). A **+** means an elite quest, like **[30+]**. That's in the conversation window and in the quest giver's list of quests. The game's own quest log and quest tracker already show levels this way, so SwiftQuest leaves those alone. Turn it off in the options or with `/swiftquest levels`; lists that are open change straight away.
@@ -52,6 +65,7 @@ New here? **How to use**, at the top of the options (or `/swiftquest how`), is o
 | Mark the best rewards (never picks one; see above) | `/swiftquest rewards` |
 | Show quest levels (colored by difficulty; see above) | `/swiftquest levels` |
 | Mark quest enemies (a ! and your progress over their nameplate) | `/swiftquest marks` |
+| Class quests: now and coming up | `/swiftquest class` (or a key binding) |
 | Pause or resume for this session | `/swiftquest pause` (or a key binding, or the top row of the options) |
 
 `/swiftquest debug` prints the version and settings, handy for a bug report.

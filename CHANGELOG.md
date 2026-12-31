@@ -1,5 +1,16 @@
 # SwiftQuest
 
+## 0.15.0
+
+- **New: Class quests.** See which quests your class can start now and at the next levels, who gives them and where, and which ones teach you a spell. It's the button at the top of the options.
+- **Pick a quest to get the way there:** SwiftQuest puts a pin on your map. A quest you already have is followed instead, so the game's map shows where to go.
+- **Only the next step is shown,** not the whole quest line. Finished quests leave the list by themselves.
+- **Not for me** hides a quest you don't want to do. **Show hidden** brings it back.
+- **At a level up, one line in chat says so when your class has new quests.**
+- Works from start to finish with a controller: the D-pad moves, A shows the way. When a page opens, the cursor now goes straight onto it.
+- The quest list comes from players, so a few quests may be missing or have the wrong place. If you find one, please tell me in a comment.
+- New files: needs a full restart of the game (not just /reload).
+
 ## 0.14.2
 
 - **With a controller, the message about enemy nameplates says where to turn them on:** the game's Options, then Nameplates. Before, it said to press V, a keyboard key.

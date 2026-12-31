@@ -155,7 +155,7 @@ local rows = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "Refresh") and f.__scripts.OnClick then rows[#rows + 1] = f end
 end
-check(#rows == 10, "the options have ten switches")
+check(table.remove(rows, 1) == SwiftQuestOptions.class and #rows == 10, "the options have Class quests and ten switches")
 for index, key in ipairs({ "accept", "turnIn", "skipTrivial", "skipRepeatable" }) do
     rows[index + 1].__scripts.OnClick(rows[index + 1])
     local off = not ns.db[key]
@@ -170,7 +170,7 @@ do
     local window = SwiftQuestOptions
     window.SetWidth = function(self, w) self.__width = w end
     window.SetHeight = function(self, h) self.__height = h end
-    check(ns.FitOptions() == 300 and window.__width == 328 and window.__height == 392,
+    check(ns.FitOptions() == 300 and window.__width == 328 and window.__height == 428,
         "short lines: the window keeps its usual size")
     rows[7].label.GetStringWidth = function() return 400 end
     window.hint.GetStringHeight = function() return 60 end
@@ -178,7 +178,7 @@ do
     window.hint.SetWidth = function(_, w) hintWidth = w end
     check(ns.FitOptions() == 434 and window.__width == 462 and hintWidth == 430,
         "a long row widens the rows, the window and the hint: " .. tostring(window.__width))
-    check(window.__height == 428, "a hint on more lines makes the window taller: " .. tostring(window.__height))
+    check(window.__height == 464, "a hint on more lines makes the window taller: " .. tostring(window.__height))
     rows[7].label.GetStringWidth = nil
     window.hint.GetStringHeight = nil
     window.hint.SetWidth = nil

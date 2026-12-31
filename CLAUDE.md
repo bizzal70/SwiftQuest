@@ -64,3 +64,9 @@ Everything below, unless marked verified, comes from community sources during th
 ## Controller B closes windows (2026-11-22)
 
 - `ns.CloseWithPadB(window, name)` in PadClose.lua (first in the TOC): every window listed in `UISpecialFrames` also calls it. While the window is shown, `SetOverrideBinding(window, true, "PAD2", "CLICK <name>PadClose:LeftButton")` points the controller's B at an invisible, mouse-disabled button that hides it; `ClearOverrideBindings(window)` on hide. On PLAYER_REGEN_DISABLED (still allowed then) every override is cleared, so B is never borrowed in a fight; PLAYER_REGEN_ENABLED borrows it again for open windows. Any new window: add it to UISpecialFrames and call `ns.CloseWithPadB` right after. Not yet confirmed in game.
+
+## Class quests (0.15.0)
+
+- `ClassQuests.lua` is made by `tools/make_class_quests.py` from AllTheThings' WoW Forever database (MIT, the user's OK of 30 Dec 2026). Don't edit it by hand. The credit goes in the CurseForge description and README, not in the game.
+- `Coming.lua` picks the next steps. `tests/test_coming.lua` plays all 90 class and race pairs to the end.
+- `List.lua` is taken over from MacroKit's Look.lua; `DPad.lua` is the same file as MacroKit's.

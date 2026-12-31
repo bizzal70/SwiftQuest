@@ -99,7 +99,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 364)
+    window:SetSize(328, 400)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -144,45 +144,52 @@ local function CreateWindow()
     window.how:SetPoint("RIGHT", close, "LEFT", -4, 0)
     window.how:SetScript("OnClick", function() ns.ShowHowTo(window) end)
 
+    -- The class quests page (Coming.lua): this window steps aside for it.
+    window.class = CreateRow(window, -46, false,
+        function() return "Class quests: now and coming up" end, nil,
+        function() ns.Coming.Show(window) end)
+    window.class.padDoes = "Open Class quests"
+    window.padFirst = function() return window.class end      -- where the controller's cursor starts
+
     -- Paused: the same as the Pause key and /swiftquest pause. For this
     -- session only, so it's never left on by mistake.
-    CreateRow(window, -46, true,
+    CreateRow(window, -82, true,
         function() return "Paused for this session" end,
         function() return ns.paused end,
         function() ns.TogglePause() end)
-    CreateRow(window, -82, true,
+    CreateRow(window, -118, true,
         function() return "Accept quests when they are offered" end,
         function() return ns.db.accept end,
         function() ns.db.accept = not ns.db.accept end)
-    CreateRow(window, -110, true,
+    CreateRow(window, -146, true,
         function() return "Hand in finished quests" end,
         function() return ns.db.turnIn end,
         function() ns.db.turnIn = not ns.db.turnIn end)
-    CreateRow(window, -146, true,
+    CreateRow(window, -182, true,
         function() return "Leave low-level (gray) quests to me" end,
         function() return ns.db.skipTrivial end,
         function() ns.db.skipTrivial = not ns.db.skipTrivial end)
-    CreateRow(window, -174, true,
+    CreateRow(window, -210, true,
         function() return "Leave repeatable quests to me" end,
         function() return ns.db.skipRepeatable end,
         function() ns.db.skipRepeatable = not ns.db.skipRepeatable end)
-    CreateRow(window, -202, true,
+    CreateRow(window, -238, true,
         function() return "Leave group, dungeon and elite quests to me" end,
         function() return ns.db.skipGroup end,
         function() ns.db.skipGroup = not ns.db.skipGroup end)
-    CreateRow(window, -230, true,
+    CreateRow(window, -266, true,
         function() return "Keep two places free in the quest log" end,
         function() return ns.db.keepLogRoom end,
         function() ns.db.keepLogRoom = not ns.db.keepLogRoom end)
-    CreateRow(window, -266, true,
+    CreateRow(window, -302, true,
         function() return "Mark the best rewards (never picks one)" end,
         function() return ns.db.rewardHelper end,
         function() ns.db.rewardHelper = not ns.db.rewardHelper end)
-    CreateRow(window, -294, true,
+    CreateRow(window, -330, true,
         function() return "Show quest levels (colored by difficulty)" end,
         function() return ns.db.questLevels end,
         function() ns.ToggleQuestLevels(true) end)
-    CreateRow(window, -322, true,
+    CreateRow(window, -358, true,
         function() return "Mark quest enemies (a ! over their nameplate)" end,
         function() return ns.db.questMobs end,
         function() ns.ToggleQuestMobs(true) end)
@@ -199,8 +206,8 @@ end
 -- As wide as the longest line needs, and tall enough for the hint under
 -- the last row (a bigger text size, or a handheld's scaling, makes the text
 -- wider than the window was made for, and the hint wraps onto more lines).
-local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 392
-local LAST_ROW_BOTTOM = 322 + 24   -- the lowest row's top plus its height
+local ROW_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT = 300, 328, 428
+local LAST_ROW_BOTTOM = 358 + 24   -- the lowest row's top plus its height
 function ns.FitOptions()
     if not window then return end
     local widest = ROW_WIDTH
@@ -277,6 +284,10 @@ ns.HOWTO = {
         if db.questMobs then
             Step("Ability_Hunter_SniperShot", "A yellow ! above an enemy",
                 "You need it for a quest. The numbers are how far you are, like 2/8.")
+        end
+        if #steps < 5 then
+            Step("INV_Misc_Map_01", "Class quests",
+                "At the top of the options: which quests your class can start now and at the next levels, and the way there.")
         end
         return steps
     end,

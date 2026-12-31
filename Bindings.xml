@@ -5,4 +5,7 @@
 	<Binding name="SWIFTQUEST_OPTIONS" category="ADDONS">
 		SwiftQuest_ToggleOptions()
 	</Binding>
+	<Binding name="SWIFTQUEST_CLASS" category="ADDONS">
+		SwiftQuest_ClassQuests()
+	</Binding>
 </Bindings>

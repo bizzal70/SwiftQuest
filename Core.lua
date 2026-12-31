@@ -423,6 +423,7 @@ function SwiftQuest_ToggleOptions() ns.ToggleOptions() end
 BINDING_HEADER_SWIFTQUEST = "SwiftQuest"
 BINDING_NAME_SWIFTQUEST_PAUSE = "Pause or resume SwiftQuest"
 BINDING_NAME_SWIFTQUEST_OPTIONS = "Open SwiftQuest's options"
+BINDING_NAME_SWIFTQUEST_CLASS = "Open Class quests"
 
 SLASH_SWIFTQUEST1 = "/swiftquest"
 SLASH_SWIFTQUEST2 = "/squest"
@@ -433,6 +434,9 @@ SlashCmdList.SWIFTQUEST = function(msg)
         return
     elseif command == "how" or command == "howto" then
         ns.ShowHowTo(ns.OptionsShown() and SwiftQuestOptions or nil)
+        return
+    elseif command == "class" or command == "next" then
+        ns.Coming.Show()
         return
     elseif command == "pause" or command == "resume" then
         ns.TogglePause()
@@ -454,6 +458,7 @@ SlashCmdList.SWIFTQUEST = function(msg)
         ns.db[TOGGLES[command]] = not ns.db[TOGGLES[command]]
     else
         ns.Print("/swiftquest - open the options")
+        ns.Print("/swiftquest class - the class quests you can start now and at the next levels")
         ns.Print("/swiftquest accept - accept quests when offered, on or off")
         ns.Print("/swiftquest turnin - hand in finished quests, on or off")
         ns.Print("/swiftquest lowlevel - leave low-level (gray) quests to you, on or off")
@@ -503,6 +508,8 @@ frame:SetScript("OnEvent", function(self, event, loaded)
             end
         end
         ns.db = SwiftQuestDB
+        SwiftQuestCharDB = type(SwiftQuestCharDB) == "table" and SwiftQuestCharDB or {}
+        ns.char = SwiftQuestCharDB
         self:UnregisterEvent("ADDON_LOADED")
         -- Registering an event this client does not have throws.
         for name in pairs(handlers) do

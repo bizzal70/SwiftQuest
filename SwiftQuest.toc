@@ -3,8 +3,9 @@
 ## Notes: Accepts quests and hands them in as soon as you talk to the quest giver. Type /swiftquest.
 ## Author: bizzal70
 ## Category: Bizzal's Forever Toolkit
-## Version: 0.14.2
+## Version: 0.15.0
 ## SavedVariables: SwiftQuestDB
+## SavedVariablesPerCharacter: SwiftQuestCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_08
 ## AddonCompartmentFunc: SwiftQuest_OnAddonCompartmentClick
 ## X-Curse-Project-ID: 1780746
@@ -16,6 +17,9 @@ DPad.lua
 HowTo.lua
 Core.lua
 Rewards.lua
+List.lua
+ClassQuests.lua
+Coming.lua
 QuestLevels.lua
 QuestMobs.lua
 Options.lua
