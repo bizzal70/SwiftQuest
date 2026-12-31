@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.15.1
+
+- **See which of your characters has a class quest waiting:** with AltGlance 0.29.0 or newer, its new Class quests page lists them for all your characters. Nothing changes without AltGlance.
+
 ## 0.15.0
 
 - **New: Class quests.** See which quests your class can start now and at the next levels, who gives them and where, and which ones teach you a spell. It's the button at the top of the options.

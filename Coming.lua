@@ -367,6 +367,25 @@ function C.Plan(level)
     return plan
 end
 
+-- For AltGlance's Class quests page, which keeps it for each character:
+-- { level, quests = { { name, level, where, log, teaches = { names } } }: what
+-- can be done now; next = the level the next ones open, nil when none do }.
+function SwiftQuest_ClassQuestList()
+    if not ns.char then return nil end
+    local ok, answer = pcall(function()
+        local plan = C.Plan()
+        local list = { level = Level(), quests = {}, next = plan.levels[1] and plan.levels[1].level or nil }
+        for _, group in ipairs({ plan.log, plan.now }) do
+            for _, item in ipairs(group) do
+                list.quests[#list.quests + 1] = { name = C.Title(item.id, item.facts), level = item.level,
+                    where = C.PlaceWords(item), log = item.status == "log" or nil, teaches = item.teaches }
+            end
+        end
+        return list
+    end)
+    return ok and answer or nil
+end
+
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
@@ -474,6 +493,7 @@ local function Create()
             local name = C.Title(item.id, item.facts)
             C.Hide(item, hide)
             C.Refresh()
+            if type(AltGlance_ReadClassQuests) == "function" then pcall(AltGlance_ReadClassQuests) end
             Say(hide and (name .. " is hidden. Show hidden, below, brings it back.") or (name .. " is back in the list."))
         end,
     })

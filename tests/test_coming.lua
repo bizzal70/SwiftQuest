@@ -204,6 +204,18 @@ check(blank and blank.padDoes == "", "class quests: no place known: A isn't offe
 win:Hide(); win.__scripts.OnHide(win)
 check(SwiftQuestOptions.padFirst() == SwiftQuestOptions.class, "class quests: the options start on Class quests")
 
+-- What AltGlance keeps for each character.
+As("WARLOCK", 1, 20)
+local told = SwiftQuest_ClassQuestList()
+check(told.level == 20 and told.quests[1].name and #told.quests[1].teaches > 0 and told.quests[1].where:find(" in ", 1, true) and not told.quests[1].log, "class quests: told to AltGlance: " .. told.quests[1].name)
+check(#told.quests == #C.Plan().now and (told.next or 99) > 20, "class quests: what can be started now, and when there are more")
+LOG[1717] = true
+check(SwiftQuest_ClassQuestList().quests[1].log == true, "class quests: and what is in the quest log")
+local wasChar = ns.char
+ns.char = nil
+check(SwiftQuest_ClassQuestList() == nil, "class quests: nothing said before the saved data is there")
+ns.char = wasChar
+
 -- Nothing left; a level up.
 As("WARLOCK", 1, 20)
 local before = #PRINTED
