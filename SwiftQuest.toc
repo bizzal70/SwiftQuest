@@ -3,7 +3,7 @@
 ## Notes: Accepts quests and hands them in as soon as you talk to the quest giver. Type /swiftquest.
 ## Author: bizzal70
 ## Category: Bizzal's Forever Toolkit
-## Version: 0.15.1
+## Version: 0.15.2
 ## SavedVariables: SwiftQuestDB
 ## SavedVariablesPerCharacter: SwiftQuestCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_08
