@@ -269,7 +269,7 @@ ns.HOWTO = {
             and "Tick Paused at the top of SwiftQuest's options. Untick it when you're done."
             or "Hold Shift while you talk to the quest giver.")
         Step("INV_Misc_Coin_02", "You always choose the reward", db.rewardHelper
-            and "A green + marks what may be an upgrade. A coin marks what sells for the most."
+            and "A green arrow marks what may be an upgrade. A coin marks what sells for the most."
             or "When a quest offers a choice, SwiftQuest stops and waits for you.")
         local left = {}
         if db.skipTrivial then left[#left + 1] = "low-level (gray)" end

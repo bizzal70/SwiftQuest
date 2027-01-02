@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 -- The reward helper. When a quest offers a choice of rewards, SwiftQuest
 -- still never picks one, but it marks them on the reward window, with a
--- small badge on the item's icon (a green + for an upgrade, a gold coin for
+-- small badge on the item's icon (a green arrow for an upgrade, a gold coin for
 -- the one that sells for the most) and the words in the item's tooltip:
 --  * "Upgrade?" on gear you can wear with a higher item level than what
 --    you have on in that slot (or for an empty slot);
@@ -29,7 +29,9 @@ local SLOTS = {
 }
 local AH_CUT = 0.05
 
-local badges = {}        -- reward button -> { up = FontString, coin = Texture }
+local badges = {}        -- reward button -> { up = Texture, coin = Texture }
+-- The game's own green arrow, the same one JunkMate puts on upgrades in the bags.
+local ARROW = "|A:bags-greenarrow:16:15|a"
 local marks = {}         -- reward index -> its words ("Upgrade? Sells for most"), for the tooltip
 
 local function Usable(value)
@@ -584,7 +586,7 @@ local function HasLine(tooltip, text)
 end
 ns.TooltipHasLine = HasLine
 
--- The verdict on item tooltips: "+ Upgrade? over your Flimsy Chain Bracers: +14 armor".
+-- The verdict on item tooltips: a green arrow and "Upgrade? over your Flimsy Chain Bracers: +14 armor".
 local function AddUpgradeLine(tooltip)
     if not (ns.db and ns.db.rewardHelper and ns.db.upgradeTooltip ~= false) then return end
     if not (tooltip and tooltip.GetItem) then return end
@@ -595,8 +597,8 @@ local function AddUpgradeLine(tooltip)
         if ok and said then return end
     end
     local upgrade, why = ns.IsUpgrade(link)
-    if upgrade and not HasLine(tooltip, "+ Upgrade?") then
-        tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (why or ""), 1, 1, 1, true)
+    if upgrade and not HasLine(tooltip, "Upgrade?") then
+        tooltip:AddLine(ARROW .. " |cff50d050Upgrade?|r " .. (why or ""), 1, 1, 1, true)
     end
 end
 ns.AddUpgradeLine = AddUpgradeLine
@@ -658,9 +660,10 @@ local function Badges(button)
     if badge then return badge end
     local icon = IconOf(button)
     badge = {}
-    badge.up = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
-    badge.up:SetPoint("TOPLEFT", icon, "TOPLEFT", 1, -1)
-    badge.up:SetText("|cff50d050+|r")
+    badge.up = button:CreateTexture(nil, "OVERLAY")
+    badge.up:SetAtlas("bags-greenarrow")
+    badge.up:SetSize(18, 20)
+    badge.up:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
     badge.up:Hide()
     badge.coin = button:CreateTexture(nil, "OVERLAY")
     badge.coin:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
@@ -670,6 +673,9 @@ local function Badges(button)
     badges[button] = badge
     return badge
 end
+
+-- For the tests: a reward button's arrow.
+function ns.RewardArrow(button) return badges[button] and badges[button].up end
 
 local function ClearTags()
     for _, badge in pairs(badges) do badge.up:Hide(); badge.coin:Hide() end
@@ -683,8 +689,8 @@ function ns.RewardMark(index) return marks[index] or "" end
 local function AddMarkToTooltip(tooltip, kind, index)
     if kind ~= "choice" or not marks[index] then return end
     local choice = ns.lastRewards and ns.lastRewards[index]
-    if choice and choice.upgrade and not HasLine(tooltip, "+ Upgrade?") then
-        tooltip:AddLine("|cff50d050+ Upgrade?|r " .. (choice.why or ""), 1, 1, 1, true)
+    if choice and choice.upgrade and not HasLine(tooltip, "Upgrade?") then
+        tooltip:AddLine(ARROW .. " |cff50d050Upgrade?|r " .. (choice.why or ""), 1, 1, 1, true)
     end
     if choice and choice.best and not HasLine(tooltip, "Sells for the most") then
         tooltip:AddLine("|cffffd100Sells for the most|r of these rewards, if you'd rather sell one: " .. (choice.sellText or ""), 1, 1, 1, true)
@@ -750,7 +756,7 @@ function ns.ShowRewardHelp()
     end
     if #said > 0 then
         for index, sentence in ipairs(said) do said[index] = sentence:sub(1, 1):upper() .. sentence:sub(2) end
-        ns.Print(ns.JudgedFor() .. table.concat(said, ". ") .. ". You choose. On the icons: |cff50d050+|r upgrade, coin sells for most.")
+        ns.Print(ns.JudgedFor() .. table.concat(said, ". ") .. ". You choose. On the icons: " .. ARROW .. " upgrade, coin sells for most.")
     end
     return list
 end

@@ -1,5 +1,9 @@
 # SwiftQuest
 
+## 0.15.3
+
+- **Quest rewards that are upgrades now have a green arrow** on their icon, instead of the small green +. It's bigger and easier to spot, and the same arrow JunkMate 0.59.0 puts on upgrades in your bags. Tooltips and chat use it too.
+
 ## 0.15.2
 
 - **Fixed: the controller's yellow arrow could float outside the window** when a list was scrolled with the mouse wheel or the scroll bar. The cursor now moves along to the nearest line you can see.

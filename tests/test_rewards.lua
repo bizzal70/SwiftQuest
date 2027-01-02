@@ -40,13 +40,13 @@ Fire("ADDON_LOADED", "SwiftQuest")
 check(ns.db.rewardHelper, "the reward helper starts on")
 
 local function Tag(index) return ns.RewardMark(index) end
--- The badges shown on a reward's icon: "+" and/or "coin".
+-- The badges shown on a reward's icon: "arrow" and/or "coin".
 local function Badges(index)
     local button = QuestInfoRewardsFrame.RewardButtons[index]
     local shown = {}
     for _, f in ipairs(Frames()) do
         if f.__shown and f.__point and f.__point[2] == button then
-            shown[#shown + 1] = rawget(f, "__text") and "+" or "coin"
+            shown[#shown + 1] = f == ns.RewardArrow(button) and "arrow" or "coin"
         end
     end
     table.sort(shown)
@@ -58,8 +58,8 @@ check(#CHOSEN == 0, "it never picks a reward")
 check(Tag(1):find("Upgrade?", 1, true) and not Tag(1):find("Sells for most", 1, true), "the boots are marked as a likely upgrade: " .. Tag(1))
 check(Tag(2) == "", "the ring, worse than both worn, isn't marked")
 check(Tag(3):find("Sells for most", 1, true), "the potions, 5 x 1s, are marked as selling for the most: " .. Tag(3))
-check(Badges(1) == "+" and Badges(2) == "" and Badges(3) == "coin",
-    "on the icons: a + on the upgrade, a coin on the one worth most, nothing on the ring: " .. Badges(1) .. "/" .. Badges(3))
+check(Badges(1) == "arrow" and Badges(2) == "" and Badges(3) == "coin",
+    "on the icons: an arrow on the upgrade, a coin on the one worth most, nothing on the ring: " .. Badges(1) .. "/" .. Badges(3))
 local said = PRINTED[#PRINTED]
 check(said:find("Fine Leather Boots looks like an upgrade (item level 14, you wear 9)", 1, true)
     and said:find("If you'd rather sell one, Healing Potion sells for the most (5s; Fine Leather Boots 1s 20c, Copper Ring 30c)", 1, true)
@@ -450,7 +450,7 @@ do
     local lines = {}
     local tip = { GetName = function() return "DedupTip" end, NumLines = function() return #lines end,
         AddLine = function(_, text) lines[#lines + 1] = text; _G["DedupTipTextLeft" .. #lines] = { GetText = function() return text end } end }
-    tip:AddLine("|cff50d050+ Upgrade?|r over your boots")
-    check(ns.TooltipHasLine(tip, "+ Upgrade?") and not ns.TooltipHasLine(tip, "Sells for the most"), "a line already on the tooltip is seen")
+    tip:AddLine("|A:bags-greenarrow:16:15|a |cff50d050Upgrade?|r over your boots")
+    check(ns.TooltipHasLine(tip, "Upgrade?") and not ns.TooltipHasLine(tip, "Sells for the most"), "a line already on the tooltip is seen")
 end
 
